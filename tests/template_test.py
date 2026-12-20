@@ -242,7 +242,7 @@ def test_RunScriptCopy(tmp_path):
         [
             sys.executable,
             str(_REPO_ROOT / "scripts" / "run.py"),
-            "Copy",
+            "copy",
             str(output_dir),
             "--",
             "--defaults",

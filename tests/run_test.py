@@ -29,7 +29,7 @@ class TestCopy:
     def test_Standard(self, mock_run, tmp_path):
         output_dir = tmp_path / "output"
 
-        result = _Invoke("Copy", str(output_dir))
+        result = _Invoke("copy", str(output_dir))
 
         _VerifyExecuted(
             result,
@@ -40,7 +40,7 @@ class TestCopy:
     def test_AdditionalArgs(self, mock_run, tmp_path):
         output_dir = tmp_path / "output"
 
-        result = _Invoke("Copy", str(output_dir), "--", "--data", "project_name=Foo", "value with spaces")
+        result = _Invoke("copy", str(output_dir), "--", "--data", "project_name=Foo", "value with spaces")
 
         _VerifyExecuted(
             result,
@@ -61,14 +61,14 @@ class TestCopy:
 
     def test_ExistingDirectoryAllowed(self, mock_run, tmp_path):
         # `exists=False` means existence is not validated, not that the directory must be absent
-        result = _Invoke("Copy", str(tmp_path))
+        result = _Invoke("copy", str(tmp_path))
 
         assert result.exit_code == 0, result.output
         mock_run.assert_called_once()
 
 
 # ----------------------------------------------------------------------
-@pytest.mark.parametrize("command", ["Recopy", "Update"])
+@pytest.mark.parametrize("command", ["recopy", "update"])
 class TestRecopyAndUpdate:
     def test_Standard(self, mock_run, tmp_path, command):
         result = _Invoke(command, str(tmp_path))
@@ -76,7 +76,7 @@ class TestRecopyAndUpdate:
         _VerifyExecuted(
             result,
             mock_run,
-            ["uv", "run", "copier", command.lower(), str(tmp_path), "--trust"],
+            ["uv", "run", "copier", command, str(tmp_path), "--trust"],
         )
 
     def test_AdditionalArgs(self, mock_run, tmp_path, command):
@@ -85,7 +85,7 @@ class TestRecopyAndUpdate:
         _VerifyExecuted(
             result,
             mock_run,
-            ["uv", "run", "copier", command.lower(), str(tmp_path), "--trust", "--defaults", "a b"],
+            ["uv", "run", "copier", command, str(tmp_path), "--trust", "--defaults", "a b"],
         )
 
     def test_MissingDirectoryRejected(self, mock_run, tmp_path, command):
@@ -96,7 +96,7 @@ class TestRecopyAndUpdate:
 
 
 # ----------------------------------------------------------------------
-@pytest.mark.parametrize("command", ["Copy", "Recopy", "Update"])
+@pytest.mark.parametrize("command", ["copy", "recopy", "update"])
 class TestAllCommands:
     def test_FileRejected(self, mock_run, tmp_path, command):
         filename = tmp_path / "file.txt"
@@ -125,7 +125,7 @@ class TestAllCommands:
 def test_NoArgsShowsHelp():
     result = _Invoke()
 
-    for command in ["Copy", "Recopy", "Update"]:
+    for command in ["copy", "recopy", "update"]:
         assert command in result.output
 
 

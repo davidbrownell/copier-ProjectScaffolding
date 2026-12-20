@@ -34,7 +34,7 @@ app = typer.Typer(
 
 
 # ----------------------------------------------------------------------
-@app.command("Copy", no_args_is_help=True)
+@app.command("copy", no_args_is_help=True)
 def Copy(
     output_directory: Annotated[
         Path,
@@ -52,7 +52,7 @@ def Copy(
 
 
 # ----------------------------------------------------------------------
-@app.command("Recopy", no_args_is_help=True)
+@app.command("recopy", no_args_is_help=True)
 def Recopy(
     project_directory: _ProjectDirectory,
     additional_args: _AdditionalArgs = None,
@@ -63,7 +63,7 @@ def Recopy(
 
 
 # ----------------------------------------------------------------------
-@app.command("Update", no_args_is_help=True)
+@app.command("update", no_args_is_help=True)
 def Update(
     project_directory: _ProjectDirectory,
     additional_args: _AdditionalArgs = None,
