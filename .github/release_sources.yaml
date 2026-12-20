@@ -1,3 +1,4 @@
 # Changes to any of these files or a file within these directories will trigger a release.
 src:
-  - 'template/**'
+  - "template/**"
+  - "extensions/**"
