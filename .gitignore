@@ -1,0 +1,7 @@
+
+.coverage
+.DS_Store
+.vscode
+__pycache__
+coverage.xml
+snapshot_report.html

@@ -1,0 +1,117 @@
+# ----------------------------------------------------------------------
+# |
+# |  Questions
+# |
+# ----------------------------------------------------------------------
+project_name:
+  type: str
+  help: Enter the name of the project.
+  validator: |-
+    {% if not (project_name | regex_search('^[a-zA-Z][a-zA-Z0-9_-]*(?!\n)$')) %}
+      Project names must 1) Start with a letter, and 2) Only contain alphanumeric characters, underscores, and hyphens.
+    {% endif %}
+
+project_type:
+  type: str
+  help: Select the type of project.
+  choices:
+    - none
+    - python
+  default: none
+
+author_name:
+  type: str
+  help: Enter the name of the author or organization.
+  validator: |-
+    {% if not (author_name | trim) %}
+      Please enter a valid author or organization.
+    {% endif %}
+
+author_email:
+  type: str
+  help: Enter the email address of the author or organization.
+  validator: |-
+    {% if not (author_email | regex_search('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+(?!\n)$')) %}
+      Please enter a valid email address.
+    {% endif %}
+
+github_host:
+  type: str
+  help: Enter the GitHub URL (note that this should not include the user/organization or repository names).
+  default: https://github.com
+  validator: |-
+    {% if not (github_host | regex_search('^https?://[^\\s/]+(?!\n)$')) %}
+      Please enter a valid URL (e.g. https://github.com) without a path or trailing slash.
+    {% endif %}
+
+github_username:
+  type: str
+  help: Enter your GitHub user/organization name.
+  validator: |-
+    {% if not (github_username | regex_search('^[a-zA-Z0-9](-?[a-zA-Z0-9])*(?!\n)$')) %}
+      Please enter a valid GitHub user/organization name.
+    {% endif %}
+
+github_repo_name:
+  type: str
+  help: Enter the name of your GitHub repository.
+  default: "{{ project_name | slugify }}"
+  validator: |-
+    {% if not (github_repo_name | regex_search('^[a-zA-Z0-9_.-]+(?!\n)$')) %}
+      Please enter a valid GitHub repository name.
+    {% endif %}
+
+github_url:
+  type: str
+  default: "{{ github_host }}/{{ github_username }}/{{ github_repo_name }}"
+  when: False
+
+license:
+  type: str
+  help: Select the open source license you would like to use for this project. More information about these licenses can be found at https://choosealicense.com/.
+  choices:
+    - null
+    - Apache-2.0
+    - BSD-3-Clause-Clear
+    - BSL-1.0
+    - GPL-3.0-or-later
+    - MIT
+  default: MIT
+
+
+# Included after `project_type` so that project type-specific questions are asked after it. Each
+# included question must be conditioned on `project_type` via `when`.
+---
+!include template/__project_types/*/copier.yml
+---
+all_questions_have_been_answered:
+  type: bool
+  help: |-
+    This value must remain the last value in this list of copier configuration values. It will be
+    populated automatically by copier and never displayed to the user. copier will set this value
+    to True when all the other values have been populated based on the user's answers to the
+    questions.
+
+    `context.py` uses this value to determine if the user has answered all questions. Once all
+    questions have been answered, it will update the copier context based on those answers.
+  default: True
+  when: False
+
+# ----------------------------------------------------------------------
+# |
+# |  Configuration
+# |
+# ----------------------------------------------------------------------
+_subdirectory: template
+
+_tasks:
+  - python __tools/initialize.py
+  - python __licenses/postprocess.py
+  - python __tools/cleanup.py
+  - python -c "import shutil; shutil.rmtree('__tools')"
+
+_jinja_extensions:
+  - copier_template_extensions.TemplateExtensionLoader
+  - extensions/slugify.py:SlugifyExtension
+  - extensions/slugify.py:PythonPackageifyExtension
+  - extensions/slugify.py:PythonStrictPackageifyExtension

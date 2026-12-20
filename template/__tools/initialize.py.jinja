@@ -1,0 +1,21 @@
+import importlib.util
+import sys
+
+from pathlib import Path
+
+
+# ----------------------------------------------------------------------
+project_type_root = Path(__file__).parent.parent / "__project_types" / "{{project_type}}"
+if not project_type_root.is_dir():
+    raise Exception(f"Project type root '{project_type_root}' does not exist.")
+
+potential_filename = project_type_root / "initialize.py"
+if potential_filename.is_file():
+    sys.stdout.write(f"\nRunning '{potential_filename}'...\n\n")
+
+    spec = importlib.util.spec_from_file_location("project_type_initialize", potential_filename)
+    assert spec is not None and spec.loader is not None, potential_filename
+
+    spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+    sys.stdout.write("\n\n")

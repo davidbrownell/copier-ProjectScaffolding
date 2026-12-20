@@ -1,0 +1,75 @@
+[project]
+name = "copier-projectscaffolding"
+version = "0.1.0"
+description = "A Copier template that scaffolds new projects with a license, GitHub issue and pull request templates, and community files such as a code of conduct, contributing guidelines, a security policy and governance docs. Project-type options (currently none and python) add questions and setup steps for that kind of project."
+authors = [{ name = "Dave Brownell", email = "github@DavidBrownell.com" }]
+requires-python = ">=3.15"
+dependencies = [
+    "copier>=9.19.1",
+    "copier-templates-extensions>=0.3.2",
+    "typer>=0.29.5",
+]
+
+[dependency-groups]
+dev = [
+    "autogitsemver>=0.10.2",
+    "coverage>=7.18.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "syrupy>=7.0.4",
+    "ty>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "-vvv --capture=no --cov=scripts --cov-report html --cov-report term --cov-report xml:coverage.xml --cov-fail-under=95.0"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+exclude = ["tests/**"]
+
+select = ["ALL"]
+
+ignore = [
+    "ANN002", # Missing type annotation for `*args`
+    "ANN003", # Missing type annotation for `**kwargs`
+    "BLE001", # Do not catch blind exception: `Exception`
+    "COM812", # Trailing comma missing
+    "CPY001", # Missing copyright notice at top of file
+    "D105",   # Missing docstring in magic method
+    "D107",   # Missing docstring in `__init__` method
+    "D202",   # No blank lines allowed after function docstring
+    "D203",   # Incorrect blank line before class docstring
+    "D213",   # Multi line summary second line
+    "E501",   # Line too long
+    "FIX002", # Line contains TODO, consider resolving the issue
+    "I001",   # Import block is un-sorted or un-formatted
+    "N802",   # Function name `xxx` should be lowercase
+    "N999",   # Invalid module name
+    "RSE102", # Unnecessary parentheses on raise exception
+    "S101",   # Use of assert detected
+    "TC006",  # Add quotes to type expression in `typing.cast()`
+    "TD002",  # Missing author in TODO
+    "TD003",  # Missing issue link for this TODO
+    "TRY002", # Create your own exception
+    "TRY300", # Consider moving this statement to an `else` block
+    "UP032",  # Use f-string instead of `format` call
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-args = 10
+max-branches = 20
+max-returns = 20
+
+[[tool.ty.overrides]]
+include = ["tests/**"]
+
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"
