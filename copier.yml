@@ -23,7 +23,7 @@ author_name:
   type: str
   help: Enter the name of the author or organization.
   validator: |-
-    {% if not (author_name | trim) %}
+    {% if not (author_name | trim) or author_name | regex_search('[\\r\\n]') %}
       Please enter a valid author or organization.
     {% endif %}
 

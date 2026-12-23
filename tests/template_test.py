@@ -124,11 +124,20 @@ class TestRequiredQuestions:
 
         assert f"\n{name}: {value}\n" in (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
 
+    def test_AuthorNameInMaintainersTable(self, tmp_path):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", author_name="Acme | Labs")
+
+        content = (output_dir / "MAINTAINERS.md").read_text(encoding="utf-8")
+
+        assert "\n| Acme \\| Labs | `@jdoe` |\n" in content
+
     @pytest.mark.parametrize(
         ("name", "value"),
         [
             *((name, "") for name in [*_REQUIRED_DATA, "github_host", "github_repo_name"]),
             ("author_name", " \t "),
+            ("author_name", "Jane\nDoe"),
+            ("author_name", "Jane Doe\r"),
             ("author_email", "jane"),
             ("author_email", "jane@example"),
             ("author_email", "jane doe@example.com"),
@@ -246,6 +255,8 @@ def test_RunScriptCopy(tmp_path):
             str(output_dir),
             "--",
             "--defaults",
+            "--vcs-ref",
+            "HEAD",
             "--data",
             "project_name=MyProject",
             *(arg for name, value in _REQUIRED_DATA.items() for arg in ["--data", f"{name}={value}"]),
@@ -270,6 +281,8 @@ def _Generate(output_dir: Path, *, omit: str | None = None, **data) -> Path:
         str(_REPO_ROOT),
         output_dir,
         data=data,
+        # Without an explicit ref, copier renders the latest tag rather than the working tree
+        vcs_ref="HEAD",
         defaults=True,
         unsafe=True,
         quiet=True,

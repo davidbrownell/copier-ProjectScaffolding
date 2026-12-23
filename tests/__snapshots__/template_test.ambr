@@ -82,7 +82,7 @@
       - We take a modular and modern approach to software development.
       - We build open-source software and open-source process.
       - We value ease of implementation.
-      - Fostering community includes building capacity and making our software and processes accessible to participants with diverse backgrounds and skillsets.
+      - Fostering community includes building capacity and making our software and processes accessible to participants with diverse backgrounds and skill sets.
       - Data (and data science) is as important as software and process. We build open data sets where possible.
       - We strive for transparency for algorithms and places we might be introducing bias.
       
@@ -159,11 +159,9 @@
       
       The following individuals are responsible for maintaining this project. Feel free to reach out to any of them with questions or issues:
       
-      | Maintainer        | GitHub Username   |
-      | ----------------- | ----------------- |
-      | Alice Smith       | `@alice`          |
-      | Bob Johnson       | `@bob`            |
-      | Carol Williams    | `@carol`          |
+      | Maintainer | GitHub Username |
+      | --- | --- |
+      | Jane Doe | `@jdoe` |
       
       ## Maintainer Responsibilities
       
