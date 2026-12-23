@@ -261,7 +261,7 @@
     ''',
   })
 # ---
-# name: TestGeneration.test_Files[python]
+# name: TestGeneration.test_Files[python-uv]
   dict({
     '.copier-answers.yml': '''
       # Changes here will be overwritten by Copier; DO NOT MODIFY THIS FILE DIRECTLY!
@@ -283,7 +283,7 @@
       install_ty: true
       license: None
       project_name: MyProject
-      project_type: python
+      project_type: python-uv
       python_package_name: myproject
       python_versions: 3.11, 3.12, 3.13, 3.14, 3.15
       sign_artifacts: true

@@ -6,7 +6,7 @@ python_package_name:
     {% if not (python_package_name | regex_search('^[a-zA-Z0-9_]+$')) %}
     Python package names may only contain alphanumeric characters and underscores.
     {% endif %}
-  when: "{{ project_type == 'python' }}"
+  when: "{{ project_type == 'python-uv' }}"
 
 python_versions:
   type: str
@@ -16,7 +16,7 @@ python_versions:
     {% if not (python_versions | regex_search('^(\\d+\\.\\d+)(\\s*,\\s*\\d+\\.\\d+)*,?$')) %}
     Please enter one or more valid Python versions, separated by commas.
     {% endif %}
-  when: "{{ project_type == 'python' }}"
+  when: "{{ project_type == 'python-uv' }}"
 
 coverage_badge_gist_id:
   type: str
@@ -45,19 +45,19 @@ coverage_badge_gist_id:
 
        :
   default: ""
-  when: "{{ project_type == 'python' }}"
+  when: "{{ project_type == 'python-uv' }}"
 
 coverage_badge_gist_username:
   type: str
   help: "Enter the Gist username associated with the Gist ID used to store dynamic code coverage information."
   default: "{{ github_username }}"
-  when: "{{ project_type == 'python' and coverage_badge_gist_id }}"
+  when: "{{ project_type == 'python-uv' and coverage_badge_gist_id }}"
 
 sign_artifacts:
   type: bool
   help: Would you like to sign artifacts created during the Continuous Integration process using minisign?
   default: true
-  when: "{{ project_type == 'python' }}"
+  when: "{{ project_type == 'python-uv' }}"
 
 sign_artifacts_public_key:
   type: str
@@ -69,4 +69,4 @@ install_ty:
   type: bool
   help: Would you like to add ty (a static type checker for Python [https://github.com/astral-sh/ty]) as a dependency?
   default: true
-  when: "{{ project_type == 'python' }}"
+  when: "{{ project_type == 'python-uv' }}"
