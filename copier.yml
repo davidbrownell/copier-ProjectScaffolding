@@ -115,3 +115,4 @@ _jinja_extensions:
   - extensions/slugify.py:SlugifyExtension
   - extensions/slugify.py:PythonPackageifyExtension
   - extensions/slugify.py:PythonStrictPackageifyExtension
+  - extensions/sort_python_versions.py:SortPythonVersionsExtension

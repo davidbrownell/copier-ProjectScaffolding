@@ -1,0 +1,84 @@
+# Custom Project Types
+
+A project type adds questions, content, and generation logic for one kind of project (for example, `python`). The user picks one with the `project_type` question. Each project type lives in its own directory:
+
+```
+template/__project_types/<project_type>/
+```
+
+`__project_types` is deleted from the generated project after generation, so nothing in it ends up in the output unless a hook or fragment puts it there.
+
+## Adding a Project Type
+
+1. Add the name to the `project_type` `choices` list in [copier.yml](copier.yml).
+2. Create `template/__project_types/<project_type>/copier.yml`. It is required, even if it is empty (see [none/copier.yml](template/__project_types/none/copier.yml)).
+3. Create the fragments directory `template/__project_types/<project_type>/{% if project_type == '<project_type>' %}fragments{% endif %}/`, and add a file for every fragment used by the template (see [Fragments](#fragments)).
+4. Run `uv run pytest` and review the new snapshot. The tests in [tests/template_test.py](tests/template_test.py) find project types from the `__project_types` directory, so the new type is tested automatically.
+
+## What Can Be Customized
+
+| Item | Location | Required |
+| --- | --- | --- |
+| [Questions](#questions) | `copier.yml` | Yes |
+| [Fragments](#fragments) | `{% if project_type == '<project_type>' %}fragments{% endif %}/` | Yes |
+| [Initialize hook](#hooks) | `initialize.py` | No |
+| [Cleanup hook](#hooks) | `cleanup.py` | No |
+| [Excluded directories](#excluded-directories) | `excluded_directories` | No |
+
+### Questions
+
+`copier.yml` is included in the root [copier.yml](copier.yml) through `!include template/__project_types/*/copier.yml`, so its questions are asked after `project_type`. Every project type's file is included, whichever type is selected. Because of this:
+
+- Every question must have a `when` condition that checks `project_type`, for example `when: "{{ project_type == 'python' }}"`.
+- Question names must be unique across all project types.
+
+Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python/copier.yml](template/__project_types/python/copier.yml)).
+
+### Fragments
+
+Fragments are named pieces of text that the selected project type inserts into shared template files. Each file in the fragments directory is one fragment. The file name is the fragment name. A fragment file may end in `.jinja`. Copier renders it with the answers and removes the suffix before the fragment is read.
+
+Shared template files use fragments through a second rendering pass that runs after copier finishes:
+
+- A file that should get fragments ends in `.jinja.jinja`. Copier renders it and removes one `.jinja`. [initialize.py](template/__tools/initialize.py.jinja) then renders the result and removes the other `.jinja`.
+- The second pass uses `{{{ name }}}` as its delimiter so that it does not clash with copier's `{{ }}`. In a copier-rendered file, wrap the expression in `{% raw %}...{% endraw %}`. Example from [bug_report.md.jinja.jinja](template/.github/ISSUE_TEMPLATE/bug_report.md.jinja.jinja):
+
+  ```
+  {% raw %}{{{ bug_report_environment }}}{% endraw %}
+  ```
+
+- Undefined fragments cause an error. **Every project type must provide every fragment that the shared templates use**, even if it is empty (see [none/fragments/bug_report_environment](<template/__project_types/none/{% if project_type == 'none' %}fragments{% endif %}/bug_report_environment>)).
+- Fragment content is inserted exactly as written, including any trailing newline.
+
+The fragments directory name has a condition so that copier only renders the selected type's fragments, which may use answers that other types do not define.
+
+Current fragments:
+
+| Fragment | Used in | Purpose |
+| --- | --- | --- |
+| `bug_report_environment` | `.github/ISSUE_TEMPLATE/bug_report.md` | Environment details requested in bug reports. |
+
+### Hooks
+
+`initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja` files that copier renders with the answers. The working directory is the root of the generated project.
+
+Generation runs in this order:
+
+1. Copier asks questions and renders the template into the destination.
+2. The project type's `initialize.py` runs.
+3. Fragments are applied to `.jinja` files.
+4. The license is moved into place.
+5. The project type's `cleanup.py` runs.
+6. `__licenses`, `__project_types`, and `__tools` are deleted.
+
+Use `initialize.py` for work that must happen before fragments are applied, such as creating files that themselves use fragments. Use `cleanup.py` for work that needs the final content, such as moving files out of `__project_types` before it is deleted.
+
+Both hooks run again on `copier update`, so they must work when the destination already has content.
+
+### Excluded Directories
+
+The fragment pass walks the whole generated project looking for `.jinja` files. `__project_types`, `__tools`, and `.git` are always skipped. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python/excluded_directories](template/__project_types/python/excluded_directories):
+
+```
+.venv
+```
