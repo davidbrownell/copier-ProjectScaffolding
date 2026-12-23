@@ -1,7 +1,7 @@
 [project]
 name = "copier-projectscaffolding"
 version = "0.1.0"
-description = "A Copier template that scaffolds new projects with a license, GitHub issue and pull request templates, and community files such as a code of conduct, contributing guidelines, a security policy and governance docs. Project-type options (currently none and python) add questions and setup steps for that kind of project."
+description = "A Copier template that scaffolds new projects with a license, GitHub issue and pull request templates, and community files such as a code of conduct, contributing guidelines, a security policy and governance docs. Project-type options (currently none and python-uv) add questions and setup steps for that kind of project."
 authors = [{ name = "Dave Brownell", email = "github@DavidBrownell.com" }]
 requires-python = ">=3.15"
 dependencies = [

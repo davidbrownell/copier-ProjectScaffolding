@@ -275,7 +275,7 @@ class TestPythonQuestions:
         [("MyProject", "myproject"), ("My-Project_Name", "my_project_name")],
     )
     def test_PackageNameDefault(self, tmp_path, project_name, expected):
-        output_dir = _Generate(tmp_path / "output", project_name=project_name, project_type="python")
+        output_dir = _Generate(tmp_path / "output", project_name=project_name, project_type="python-uv")
 
         assert f"\npython_package_name: {expected}\n" in (output_dir / ".copier-answers.yml").read_text(
             encoding="utf-8"
@@ -292,7 +292,7 @@ class TestPythonQuestions:
     )
     def test_Valid(self, tmp_path, name, value):
         output_dir = _Generate(
-            tmp_path / "output", project_name="MyProject", project_type="python", **{name: value}
+            tmp_path / "output", project_name="MyProject", project_type="python-uv", **{name: value}
         )
 
         assert f"\n{name}: {value}\n" in (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
@@ -316,13 +316,16 @@ class TestPythonQuestions:
         output_dir = tmp_path / "output"
 
         with pytest.raises(ValueError, match=f"Validation error for question '{name}'"):
-            _Generate(output_dir, project_name="MyProject", project_type="python", **{name: value})
+            _Generate(output_dir, project_name="MyProject", project_type="python-uv", **{name: value})
 
         assert not output_dir.exists()
 
     def test_VersionsInBugReport(self, tmp_path):
         output_dir = _Generate(
-            tmp_path / "output", project_name="MyProject", project_type="python", python_versions="3.9, 3.10"
+            tmp_path / "output",
+            project_name="MyProject",
+            project_type="python-uv",
+            python_versions="3.9, 3.10",
         )
 
         assert "\n- Python Version: [e.g. 3.10, 3.9, etc.]\n" in _ReadBugReportEnvironment(output_dir)
@@ -336,7 +339,9 @@ class TestPythonQuestions:
         ],
     )
     def test_CoverageBadgeGistUsername(self, tmp_path, data, expected):
-        output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type="python", **data)
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", project_type="python-uv", **data
+        )
 
         answers = (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
 
@@ -352,7 +357,7 @@ class TestPopulateContent:
         _AssertExcluded(tmp_path, ".git", project_type=project_type)
 
     def test_PythonExcludedDirectory(self, tmp_path):
-        _AssertExcluded(tmp_path, ".venv", project_type="python")
+        _AssertExcluded(tmp_path, ".venv", project_type="python-uv")
 
     def test_ProjectTypeExcludedDirectories(self, tmp_path, project_type):
         template_dir = _CopyTemplate(tmp_path)

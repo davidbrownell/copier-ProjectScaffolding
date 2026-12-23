@@ -1,6 +1,6 @@
 # Project Types
 
-A project type adds questions, content, and generation logic for one kind of project (for example, `python`). The user picks one with the `project_type` question. Each project type lives in its own directory:
+A project type adds questions, content, and generation logic for one kind of project (for example, `python-uv`). The user picks one with the `project_type` question. Each project type lives in its own directory:
 
 ```
 template/__project_types/<project_type>/
@@ -10,7 +10,7 @@ template/__project_types/<project_type>/
 
 ## Adding a Project Type
 
-1. Add the name to the `project_type` `choices` list in [copier.yml](copier.yml).
+1. Add a `"<project_type> - <description>": <project_type>` entry to the `project_type` `choices` in [copier.yml](copier.yml). The key is the label displayed to the user; the value is the stored answer.
 2. Create `template/__project_types/<project_type>/copier.yml`. It is required, even if it is empty (see [none/copier.yml](template/__project_types/none/copier.yml)).
 3. Create the fragments directory `template/__project_types/<project_type>/{% if project_type == '<project_type>' %}fragments{% endif %}/`, and add a file for every fragment used by the template (see [Fragments](#fragments)).
 4. Run `uv run pytest` and review the new snapshot. The tests in [tests/template_test.py](tests/template_test.py) find project types from the `__project_types` directory, so the new type is tested automatically.
@@ -29,10 +29,10 @@ template/__project_types/<project_type>/
 
 `copier.yml` is included in the root [copier.yml](copier.yml) through `!include template/__project_types/*/copier.yml`, so its questions are asked after `project_type`. Every project type's file is included, whichever type is selected. Because of this:
 
-- Every question must have a `when` condition that checks `project_type`, for example `when: "{{ project_type == 'python' }}"`.
+- Every question must have a `when` condition that checks `project_type`, for example `when: "{{ project_type == 'python-uv' }}"`.
 - Question names must be unique across all project types.
 
-Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python/copier.yml](template/__project_types/python/copier.yml)).
+Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python-uv/copier.yml](template/__project_types/python-uv/copier.yml)).
 
 ### Fragments
 
@@ -77,7 +77,7 @@ Both hooks run again on `copier update`, so they must work when the destination 
 
 ### Excluded Directories
 
-The fragment pass walks the whole generated project looking for `.jinja` files. `__project_types`, `__tools`, and `.git` are always skipped. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python/excluded_directories](template/__project_types/python/excluded_directories):
+The fragment pass walks the whole generated project looking for `.jinja` files. `__project_types`, `__tools`, and `.git` are always skipped. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python-uv/excluded_directories](template/__project_types/python-uv/excluded_directories):
 
 ```
 .venv

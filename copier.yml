@@ -14,9 +14,10 @@ project_name:
 project_type:
   type: str
   help: Select the type of project.
+  # Copier does not support choice descriptions, so they are included in the displayed label.
   choices:
-    - none
-    - python
+    "none      - Generic project without language-specific content": none
+    "python-uv - Python package managed with uv": python-uv
   default: none
 
 author_name:

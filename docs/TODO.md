@@ -21,4 +21,3 @@
 - `README.md` updates
 - `DEVELOPMENT.md` updates
 - `post_generation_instructions.md` updates
-- `.github/ISSUE_TEMPLATE/bug_report.md` updates
