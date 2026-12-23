@@ -1,4 +1,4 @@
-# noqa: D100, INP001
+# noqa: D100
 import re
 import unicodedata
 

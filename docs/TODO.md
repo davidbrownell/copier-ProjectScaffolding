@@ -1,6 +1,5 @@
 # General
 
-- `.github/ISSUE_TEMPLATE/bug_report.md`
 - `README.md`
 - `DEVELOPMENT.md`
 - `post_generation_instructions.md`

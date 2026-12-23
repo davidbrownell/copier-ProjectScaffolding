@@ -3,7 +3,13 @@ import sys
 
 from pathlib import Path
 
+import jinja2
 
+
+# ----------------------------------------------------------------------
+# |
+# |  Initialize
+# |
 # ----------------------------------------------------------------------
 project_type_root = Path(__file__).parent.parent / "__project_types" / "{{project_type}}"
 if not project_type_root.is_dir():
@@ -19,3 +25,63 @@ if potential_filename.is_file():
     spec.loader.exec_module(importlib.util.module_from_spec(spec))
 
     sys.stdout.write("\n\n")
+
+
+# ----------------------------------------------------------------------
+# |
+# |  Populate Content
+# |
+# ----------------------------------------------------------------------
+fragments_root = project_type_root / "fragments"
+if not fragments_root.is_dir():
+    raise Exception(f"Fragments root '{fragments_root}' does not exist.")
+
+fragments: dict[str, str] = {}
+
+for fragment_filename in fragments_root.iterdir():
+    if not fragment_filename.is_file():
+        continue
+
+    fragment_name = fragment_filename.name
+    fragment_content = fragment_filename.read_text()
+
+    fragments[fragment_name] = fragment_content
+
+# Variable delimiters differ from copier's so that copier-rendered content can emit expressions that are
+# only resolved here, once fragments are known.
+environment = jinja2.Environment(
+    {% raw %}variable_start_string="{{{",
+    variable_end_string="}}}",{% endraw %}
+    keep_trailing_newline=True,
+    undefined=jinja2.StrictUndefined,
+)
+
+output_root = Path(__file__).parent.parent
+
+excluded_names = ["__project_types", "__tools", ".git"]
+
+# Project types list directories they create (such as .venv), one per line, so that those trees are not
+# searched for templates.
+excluded_directories_filename = project_type_root / "excluded_directories"
+if excluded_directories_filename.is_file():
+    excluded_names += excluded_directories_filename.read_text().split()
+
+# Pruned rather than filtered so that large trees are never walked
+excluded_roots = {output_root / name for name in excluded_names}
+
+for root, directories, filenames in output_root.walk():
+    directories[:] = [directory for directory in directories if root / directory not in excluded_roots]
+
+    for filename in filenames:
+        if not filename.endswith(".jinja"):
+            continue
+
+        template_filename = root / filename
+
+        try:
+            template = environment.from_string(template_filename.read_text())
+
+            template_filename.with_suffix("").write_text(template.render(**fragments))
+            template_filename.unlink()
+        except Exception as ex:
+            raise Exception(f"Error processing template '{template_filename}': {ex}") from ex

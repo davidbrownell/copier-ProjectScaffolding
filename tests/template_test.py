@@ -2,6 +2,7 @@
 
 import datetime
 import re
+import shutil
 import subprocess
 import sys
 
@@ -20,35 +21,48 @@ _REQUIRED_DATA = {
     "github_username": "jdoe",
 }
 
+# Derived from the template so that new project types are covered automatically
+_PROJECT_TYPES = sorted(path.name for path in (_REPO_ROOT / "template" / "__project_types").iterdir())
+
 # The template is generated from the working tree, which may contain uncommitted changes during development
 pytestmark = pytest.mark.filterwarnings("ignore::copier.errors.DirtyLocalWarning")
 
 
 # ----------------------------------------------------------------------
+@pytest.fixture(params=_PROJECT_TYPES)
+def project_type(request) -> str:
+    return request.param
+
+
+# ----------------------------------------------------------------------
 class TestGeneration:
-    def test_Files(self, tmp_path, snapshot):
+    def test_Files(self, tmp_path, snapshot, project_type):
         # No license, as license content varies by year
-        output_dir = _Generate(tmp_path / "output", project_name="MyProject", license="None")
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", project_type=project_type, license="None"
+        )
 
         assert _ReadFiles(output_dir) == snapshot
 
-    def test_ConfigurationNotCopied(self, tmp_path):
+    def test_ConfigurationNotCopied(self, tmp_path, project_type):
         # `_subdirectory` must restrict output to the template directory
-        output_dir = _Generate(tmp_path / "output", project_name="MyProject")
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
 
         for name in ["copier.yml", "pyproject.toml", "scripts", "tests", "template", "extensions"]:
             assert not (output_dir / name).exists(), name
 
-    def test_ExistingDirectory(self, tmp_path):
+    def test_ExistingDirectory(self, tmp_path, project_type):
         output_dir = tmp_path / "output"
         output_dir.mkdir()
         (output_dir / "existing.txt").write_text("content")
 
-        _Generate(output_dir, project_name="MyProject")
+        _Generate(output_dir, project_name="MyProject", project_type=project_type)
 
         assert _ReadFiles(output_dir) == {
             "existing.txt": "content",
-            **_ReadFiles(_Generate(tmp_path / "expected", project_name="MyProject")),
+            **_ReadFiles(
+                _Generate(tmp_path / "expected", project_name="MyProject", project_type=project_type)
+            ),
         }
 
 
@@ -220,7 +234,6 @@ class TestLicense:
 
 # ----------------------------------------------------------------------
 class TestProjectType:
-    @pytest.mark.parametrize("project_type", ["none", "python"])
     def test_Valid(self, tmp_path, project_type):
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
 
@@ -242,7 +255,163 @@ class TestProjectType:
 
 
 # ----------------------------------------------------------------------
-def test_RunScriptCopy(tmp_path):
+class TestPythonQuestions:
+    def test_NotAskedForOtherProjectTypes(self, tmp_path):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type="none")
+
+        answers = (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
+
+        for name in [
+            "python_package_name",
+            "python_versions",
+            "coverage_badge_gist_id",
+            "sign_artifacts",
+            "install_ty",
+        ]:
+            assert f"\n{name}:" not in answers, name
+
+    @pytest.mark.parametrize(
+        ("project_name", "expected"),
+        [("MyProject", "myproject"), ("My-Project_Name", "my_project_name")],
+    )
+    def test_PackageNameDefault(self, tmp_path, project_name, expected):
+        output_dir = _Generate(tmp_path / "output", project_name=project_name, project_type="python")
+
+        assert f"\npython_package_name: {expected}\n" in (output_dir / ".copier-answers.yml").read_text(
+            encoding="utf-8"
+        )
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [
+            ("python_package_name", "My_Package1"),
+            ("python_versions", "3.13, 3.14"),
+            ("python_versions", "3.10,3.9 ,  3.11"),
+            ("python_versions", "3.11, 3.12,"),
+        ],
+    )
+    def test_Valid(self, tmp_path, name, value):
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", project_type="python", **{name: value}
+        )
+
+        assert f"\n{name}: {value}\n" in (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [
+            ("python_package_name", ""),
+            ("python_package_name", "my-package"),
+            ("python_package_name", "my package"),
+            ("python_package_name", "my.package"),
+            ("python_versions", ""),
+            ("python_versions", "3"),
+            ("python_versions", "3.x"),
+            ("python_versions", "3.11.1"),
+            ("python_versions", "3.11; 3.12"),
+            ("python_versions", ",3.11"),
+        ],
+    )
+    def test_Invalid(self, tmp_path, name, value):
+        output_dir = tmp_path / "output"
+
+        with pytest.raises(ValueError, match=f"Validation error for question '{name}'"):
+            _Generate(output_dir, project_name="MyProject", project_type="python", **{name: value})
+
+        assert not output_dir.exists()
+
+    def test_VersionsInBugReport(self, tmp_path):
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", project_type="python", python_versions="3.9, 3.10"
+        )
+
+        assert "\n- Python Version: [e.g. 3.10, 3.9, etc.]\n" in _ReadBugReportEnvironment(output_dir)
+
+    @pytest.mark.parametrize(
+        ("data", "expected"),
+        [
+            ({}, None),
+            ({"coverage_badge_gist_id": "abc123"}, "jdoe"),
+            ({"coverage_badge_gist_id": "abc123", "coverage_badge_gist_username": "other"}, "other"),
+        ],
+    )
+    def test_CoverageBadgeGistUsername(self, tmp_path, data, expected):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type="python", **data)
+
+        answers = (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
+
+        if expected is None:
+            assert "\ncoverage_badge_gist_username:" not in answers
+        else:
+            assert f"\ncoverage_badge_gist_username: {expected}\n" in answers
+
+
+# ----------------------------------------------------------------------
+class TestPopulateContent:
+    def test_ExcludedDirectory(self, tmp_path, project_type):
+        _AssertExcluded(tmp_path, ".git", project_type=project_type)
+
+    def test_PythonExcludedDirectory(self, tmp_path):
+        _AssertExcluded(tmp_path, ".venv", project_type="python")
+
+    def test_ProjectTypeExcludedDirectories(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        (template_dir / "template" / "__project_types" / project_type / "excluded_directories").write_text(
+            "first\nsecond/nested\n", encoding="utf-8"
+        )
+
+        for name in ["first", "second/nested"]:
+            _AssertExcluded(tmp_path / name, name, template_dir=template_dir, project_type=project_type)
+
+    def test_MissingFragmentsRoot(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        shutil.rmtree(_FragmentsRoot(template_dir, project_type))
+
+        output_dir = tmp_path / "output"
+
+        assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
+            f"Exception: Fragments root '{output_dir / '__project_types' / project_type / 'fragments'}' does not exist."
+        )
+
+    def test_UndefinedFragment(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        (template_dir / "template" / "undefined.txt.jinja.jinja").write_text(
+            "{% raw %}{{{ undefined_fragment }}}{% endraw %}\n", encoding="utf-8"
+        )
+
+        output_dir = tmp_path / "output"
+
+        assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
+            f"Exception: Error processing template '{output_dir / 'undefined.txt.jinja'}': 'undefined_fragment' is undefined"
+        )
+
+    def test_FragmentDirectoryIgnored(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path / "actual")
+        expected_template_dir = _CopyTemplate(tmp_path / "expected")
+
+        nested_filename = _FragmentsRoot(template_dir, project_type) / "nested" / "fragment"
+        nested_filename.parent.mkdir()
+        nested_filename.write_text("content", encoding="utf-8")
+
+        assert _ReadFiles(
+            _Generate(
+                tmp_path / "actual" / "output",
+                template_dir=template_dir,
+                project_name="MyProject",
+                project_type=project_type,
+            )
+        ) == _ReadFiles(
+            _Generate(
+                tmp_path / "expected" / "output",
+                template_dir=expected_template_dir,
+                project_name="MyProject",
+                project_type=project_type,
+            )
+        )
+
+
+# ----------------------------------------------------------------------
+def test_RunScriptCopy(tmp_path, project_type):
     """End-to-end test that generates the template through scripts/run.py."""
 
     output_dir = tmp_path / "output"
@@ -259,6 +428,8 @@ def test_RunScriptCopy(tmp_path):
             "HEAD",
             "--data",
             "project_name=MyProject",
+            "--data",
+            f"project_type={project_type}",
             *(arg for name, value in _REQUIRED_DATA.items() for arg in ["--data", f"{name}={value}"]),
         ],
         capture_output=True,
@@ -267,18 +438,20 @@ def test_RunScriptCopy(tmp_path):
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert _ReadFiles(output_dir) == _ReadFiles(_Generate(tmp_path / "expected", project_name="MyProject"))
+    assert _ReadFiles(output_dir) == _ReadFiles(
+        _Generate(tmp_path / "expected", project_name="MyProject", project_type=project_type)
+    )
 
 
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
-def _Generate(output_dir: Path, *, omit: str | None = None, **data) -> Path:
+def _Generate(output_dir: Path, *, template_dir: Path = _REPO_ROOT, omit: str | None = None, **data) -> Path:
     data = {**_REQUIRED_DATA, **data}
     data.pop(omit, None)
 
     copier.run_copy(
-        str(_REPO_ROOT),
+        str(template_dir),
         output_dir,
         data=data,
         # Without an explicit ref, copier renders the latest tag rather than the working tree
@@ -303,3 +476,56 @@ def _ReadFiles(output_dir: Path) -> dict[str, str]:
         for path in sorted(output_dir.rglob("*"))
         if path.is_file()
     }
+
+
+def _CopyTemplate(tmp_path: Path) -> Path:
+    # Tests that alter the template work on a copy so that the repository is never modified
+    template_dir = tmp_path / "template_src"
+
+    for name in ["copier.yml", "extensions", "template"]:
+        source = _REPO_ROOT / name
+
+        if source.is_dir():
+            shutil.copytree(source, template_dir / name, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            template_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, template_dir / name)
+
+    return template_dir
+
+
+def _FragmentsRoot(template_dir: Path, project_type: str) -> Path:
+    return (
+        template_dir
+        / "template"
+        / "__project_types"
+        / project_type
+        / f"{{% if project_type == '{project_type}' %}}fragments{{% endif %}}"
+    )
+
+
+def _GenerateError(capfd, output_dir: Path, template_dir: Path, **data) -> str:
+    capfd.readouterr()
+
+    with pytest.raises(copier.errors.TaskError):
+        _Generate(output_dir, template_dir=template_dir, project_name="MyProject", **data)
+
+    return capfd.readouterr().err.rstrip().splitlines()[-1]
+
+
+def _AssertExcluded(tmp_path: Path, name: str, **kwargs) -> None:
+    content = "{{{ undefined_fragment }}}"
+
+    template_filename = tmp_path / "output" / name / "sample.txt.jinja"
+    template_filename.parent.mkdir(parents=True)
+    template_filename.write_text(content, encoding="utf-8")
+
+    _Generate(tmp_path / "output", project_name="MyProject", **kwargs)
+
+    assert template_filename.read_text(encoding="utf-8") == content
+
+
+def _ReadBugReportEnvironment(output_dir: Path) -> str:
+    content = (output_dir / ".github" / "ISSUE_TEMPLATE" / "bug_report.md").read_text(encoding="utf-8")
+
+    return content[content.index("- OS: ") : content.index("## Additional context")]
