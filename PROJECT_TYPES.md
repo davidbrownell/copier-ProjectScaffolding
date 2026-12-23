@@ -1,4 +1,4 @@
-# Custom Project Types
+# Project Types
 
 A project type adds questions, content, and generation logic for one kind of project (for example, `python`). The user picks one with the `project_type` question. Each project type lives in its own directory:
 
