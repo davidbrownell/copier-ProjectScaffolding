@@ -8,51 +8,144 @@ from dbrownell_Common.Streams.DoneManager import DoneManager
 
 
 #  ----------------------------------------------------------------------
-with DoneManager.Create(sys.stdout, "\nInitializing project...") as dm:
+def Main() -> None:
+    with DoneManager.Create(sys.stdout, "\nInitializing project...") as dm:
+        _VerifyUv(dm)
+        _InitializeUvProject(dm)
+        _AddDevDependencies(dm)
+        _CreateMinisignKeyPair(dm)
+
+
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+def _VerifyUv(dm: DoneManager) -> None:
     with dm.Nested("Verifying that uv is up-to-date...") as nested_dm:
-        result = subprocess.run(
-            ["uv", "self", "update", "--dry-run"],
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
+        returncode, output = _Run(nested_dm, ["uv", "self", "update", "--dry-run"], exit_on_error=False)
 
         # uv installed by a package manager (pip, brew, setup-uv in CI, etc.) cannot self-update, so its
         # version cannot be checked here; updating it is the package manager's responsibility.
-        if "Self-update is only available" in result.stdout:
-            nested_dm.WriteWarning(result.stdout)
-        elif result.returncode != 0:
-            nested_dm.WriteError(result.stdout)
-            sys.exit(result.returncode)
+        if "Self-update is only available" in output:
+            nested_dm.WriteWarning(output)
+        elif returncode != 0:
+            nested_dm.WriteError(output)
+            sys.exit(returncode)
 
-        if "Would update" in result.stdout:
-            nested_dm.WriteError(f"{result.stdout}\nRun 'uv self update' and try again.\n")
+        if "Would update" in output:
+            nested_dm.WriteError(f"{output}\nRun 'uv self update' and try again.\n")
             sys.exit(1)
 
+
+#  ----------------------------------------------------------------------
+def _InitializeUvProject(dm: DoneManager) -> None:
+    if Path("pyproject.toml").exists():
+        dm.WriteInfo("pyproject.toml already exists.\n")
+        return
+
+    with dm.Nested("Initializing uv project...") as nested_dm:
+        _Run(
+            nested_dm,
+            [
+                "uv",
+                "init",
+                "--name",
+                "{{ python_package_name }}",
+                "--package",
+                "--lib",
+                "--vcs",
+                "none",
+                "--python",
+                "{{ python_versions | sortpythonversions | last }}",
+                "--author-from",
+                "git",
+            ],
+            # uv init has no author arguments, so the answers are provided as git config
+            env={
+                **os.environ,
+                "GIT_CONFIG_COUNT": "2",
+                "GIT_CONFIG_KEY_0": "user.name",
+                "GIT_CONFIG_VALUE_0": {{ author_name | tojson }},
+                "GIT_CONFIG_KEY_1": "user.email",
+                "GIT_CONFIG_VALUE_1": {{ author_email | tojson }},
+            },
+        )
+
+
+#  ----------------------------------------------------------------------
+def _AddDevDependencies(dm: DoneManager) -> None:
+    with dm.Nested("Adding dev dependencies...") as nested_dm:
+        _Run(
+            nested_dm,
+            [
+                "uv",
+                "add",
+                "--dev",
+                "autogitsemver",
+                "pre-commit",
+{%- if sign_artifacts %}
+                "py-minisign",
+{%- endif %}
+                "pytest",
+                "pytest-cov",
+                "ruff",
+{%- if install_ty %}
+                "ty",
+{%- endif %}
+            ],
+        )
+
+
+#  ----------------------------------------------------------------------
+def _CreateMinisignKeyPair(dm: DoneManager) -> None:
     # Limited to copy because update also runs this hook in temporary renders of the old and new template
     # versions; a key generated there would differ from the project's key and be applied as a diff.
-    if {{ sign_artifacts }} and os.environ["COPIER_OPERATION"] == "copy":
-        # The private key is checked too because the public key may not have been committed yet
-        if Path("minisign_key.pub").exists() or Path("minisign_key.pri").exists():
-            dm.WriteInfo("The minisign key pair already exists.\n")
-        else:
-            with dm.Nested("Creating minisign key pair...") as nested_dm:
-                result = subprocess.run(
-                    [
-                        "uvx",
-                        "--with",
-                        "py-minisign",
-                        "python",
-                        "-c",
-                        "import minisign; from pathlib import Path; keypair = minisign.KeyPair.generate(); Path('minisign_key.pub').write_bytes(bytes(keypair.public_key)); Path('minisign_key.pri').write_bytes(bytes(keypair.secret_key))",
-                    ],
-                    check=False,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                )
+    if not {{ sign_artifacts }} or os.environ["COPIER_OPERATION"] != "copy":
+        return
 
-                if result.returncode != 0:
-                    nested_dm.WriteError(result.stdout)
-                    sys.exit(result.returncode)
+    # The private key is checked too because the public key may not have been committed yet
+    if Path("minisign_key.pub").exists() or Path("minisign_key.pri").exists():
+        dm.WriteInfo("The minisign key pair already exists.\n")
+        return
+
+    with dm.Nested("Creating minisign key pair...") as nested_dm:
+        _Run(
+            nested_dm,
+            [
+                "uvx",
+                "--with",
+                "py-minisign",
+                "python",
+                "-c",
+                "import minisign; from pathlib import Path; keypair = minisign.KeyPair.generate(); Path('minisign_key.pub').write_bytes(bytes(keypair.public_key)); Path('minisign_key.pri').write_bytes(bytes(keypair.secret_key))",
+            ],
+        )
+
+
+#  ----------------------------------------------------------------------
+def _Run(
+    dm: DoneManager,
+    args: list[str],
+    env: dict[str, str] | None = None,
+    *,
+    exit_on_error: bool = True,
+) -> tuple[int, str]:
+    result = subprocess.run(
+        args,
+        env=env,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+    if exit_on_error and result.returncode != 0:
+        dm.WriteError(result.stdout)
+        sys.exit(result.returncode)
+
+    return result.returncode, result.stdout
+
+
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+Main()

@@ -15,6 +15,8 @@ from pathlib import Path
 import copier
 import pytest
 
+from plumbum import local
+
 
 # ----------------------------------------------------------------------
 _REPO_ROOT = Path(__file__).parent.parent
@@ -29,6 +31,8 @@ _PROJECT_TYPES_ROOT = _REPO_ROOT / "template" / "__project_types"
 
 _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
+_GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
+
 # Derived from the template so that new project types are covered automatically. Directories that do not
 # follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
 # collection.
@@ -38,6 +42,15 @@ _PROJECT_TYPES = sorted(
 
 # The template is generated from the working tree, which may contain uncommitted changes during development
 pytestmark = pytest.mark.filterwarnings("ignore::copier.errors.DirtyLocalWarning")
+
+
+# ----------------------------------------------------------------------
+@pytest.fixture(autouse=True)
+def _DisableUvSync(monkeypatch) -> None:
+    # Dependencies are still resolved and locked, but installing them in every generated project exhausts disk
+    # space. Copier runs tasks with plumbum's environment, which does not observe later changes to os.environ.
+    for env in [os.environ, local.env]:
+        monkeypatch.setitem(env, "UV_NO_SYNC", "1")
 
 
 # ----------------------------------------------------------------------
@@ -96,8 +109,15 @@ class TestGeneration:
         # `_subdirectory` must restrict output to the template directory
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
 
-        for name in ["copier.yml", "pyproject.toml", "scripts", "tests", "template", "extensions"]:
+        for name in ["copier.yml", "scripts", "tests", "template", "extensions"]:
             assert not (output_dir / name).exists(), name
+
+        # python-uv projects create their own pyproject.toml
+        pyproject_filename = output_dir / "pyproject.toml"
+
+        assert not pyproject_filename.exists() or pyproject_filename.read_text(encoding="utf-8") != (
+            _REPO_ROOT / "pyproject.toml"
+        ).read_text(encoding="utf-8")
 
     def test_ExistingDirectory(self, tmp_path, project_type):
         output_dir = tmp_path / "output"
@@ -830,24 +850,27 @@ def _GitCommit(repo_dir: Path) -> None:
 
 
 def _ReadFiles(output_dir: Path) -> dict[str, str]:
-    # These answers vary by machine and by commit, license copyrights vary by year, and keys are random
+    # Keys are random, the lock file varies with dependency releases, and the remaining normalized values vary
+    # by machine, commit, year, and uv version.
     return {
         path.relative_to(output_dir).as_posix(): "<generated>"
-        if path.name in _MINISIGN_KEY_FILENAMES
-        else re.sub(
-            r"^(Copyright(?: \([cC]\))?) \d{4} ",
-            r"\1 <year> ",
-            re.sub(
-                r"^(_commit|_src_path): .*$",
-                r"\1: <normalized>",
-                path.read_text(encoding="utf-8"),
-                flags=re.MULTILINE,
-            ),
-            flags=re.MULTILINE,
-        )
+        if path.name in _GENERATED_FILENAMES
+        else _Normalize(path.read_text(encoding="utf-8"))
         for path in sorted(output_dir.rglob("*"))
         if path.is_file()
     }
+
+
+def _Normalize(content: str) -> str:
+    for pattern, replacement in [
+        (r"^(_commit|_src_path): .*$", r"\1: <normalized>"),
+        (r"^(Copyright(?: \([cC]\))?) \d{4} ", r"\1 <year> "),
+        (r'^(requires = \["uv_build)[^"]+', r"\1<version>"),
+        (r'^(\s+"[\w.-]+>=)[^"]+', r"\1<version>"),
+    ]:
+        content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
+
+    return content
 
 
 def _CopyTemplate(tmp_path: Path) -> Path:
