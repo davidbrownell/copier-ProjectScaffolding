@@ -1051,6 +1051,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.12
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -1607,6 +1611,41 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "my-package"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.12"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "py-minisign>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+          "ty>=<version>",
+      ]
+  
+    ''',
+    'src/my_package/__init__.py': '''
+      def hello() -> str:
+          return "Hello from my-package!"
+  
+    ''',
+    'src/my_package/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-False-sign-False-coverage-False]
@@ -1724,6 +1763,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -2232,6 +2275,39 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-False-sign-False-coverage-True]
@@ -2350,6 +2426,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -2900,6 +2980,39 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-False-sign-True-coverage-False]
@@ -3017,6 +3130,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -3571,6 +3688,40 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "py-minisign>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-False-sign-True-coverage-True]
@@ -3689,6 +3840,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -4285,6 +4440,40 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "py-minisign>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-True-sign-False-coverage-False]
@@ -4402,6 +4591,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -4912,6 +5105,40 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+          "ty>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-True-sign-False-coverage-True]
@@ -5030,6 +5257,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -5582,6 +5813,40 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+          "ty>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-True-sign-True-coverage-False]
@@ -5699,6 +5964,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -6255,6 +6524,41 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "py-minisign>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+          "ty>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
 # name: TestGeneration.test_Files[python-uv-ty-True-sign-True-coverage-True]
@@ -6373,6 +6677,10 @@
   
     ''',
     '.gitignore': 'post_generation_instructions.html',
+    '.python-version': '''
+      3.11
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -6971,5 +7279,40 @@
       </html>
   
     ''',
+    'pyproject.toml': '''
+      [project]
+      name = "myproject"
+      version = "0.1.0"
+      description = "Add your description here"
+      readme = "README.md"
+      authors = [
+          { name = "Jane Doe", email = "jane@example.com" }
+      ]
+      requires-python = ">=3.11"
+      dependencies = []
+      
+      [build-system]
+      requires = ["uv_build<version>"]
+      build-backend = "uv_build"
+      
+      [dependency-groups]
+      dev = [
+          "autogitsemver>=<version>",
+          "pre-commit>=<version>",
+          "py-minisign>=<version>",
+          "pytest>=<version>",
+          "pytest-cov>=<version>",
+          "ruff>=<version>",
+          "ty>=<version>",
+      ]
+  
+    ''',
+    'src/myproject/__init__.py': '''
+      def hello() -> str:
+          return "Hello from myproject!"
+  
+    ''',
+    'src/myproject/py.typed': '',
+    'uv.lock': '<generated>',
   })
 # ---
