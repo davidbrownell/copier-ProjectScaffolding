@@ -45,7 +45,7 @@ for fragment_filename in fragments_root.iterdir():
     fragment_name = fragment_filename.name
     fragment_content = fragment_filename.read_text()
 
-    fragments[fragment_name] = fragment_content
+    fragments[fragment_name] = fragment_content.rstrip()
 
 # Variable delimiters differ from copier's so that copier-rendered content can emit expressions that are
 # only resolved here, once fragments are known.
