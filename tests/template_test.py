@@ -644,7 +644,11 @@ class TestPostGenerationInstructions:
     def test_ActionRequiredMessage(self, tmp_path, capfd):
         output_dir = _Generate(tmp_path / "output", project_name="MyProject")
 
-        assert _FormatActionRequiredMessage(_GetInstructionsUri(output_dir)) in capfd.readouterr().out
+        assert (
+            _FormatActionRequiredMessage(_GetInstructionsUri(output_dir))
+            # Windows translates newlines written to stdout
+            in capfd.readouterr().out.replace("\r\n", "\n")
+        )
 
     def test_ActionRequiredMessageInTerminal(self, tmp_path):
         pty = pytest.importorskip("pty")
