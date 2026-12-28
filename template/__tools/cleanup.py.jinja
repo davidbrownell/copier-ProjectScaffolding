@@ -10,7 +10,7 @@ from pathlib import Path
 # |  Project-Specific Cleanup
 # |
 # ----------------------------------------------------------------------
-project_type_root = Path(__file__).parent.parent / "__project_types" / "{{project_type}}"
+project_type_root = Path(__file__).parent.parent / "__project_types" / "customizations"
 if not project_type_root.is_dir():
     raise Exception(f"Project type root '{project_type_root}' does not exist.")
 

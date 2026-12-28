@@ -3,24 +3,27 @@
 A project type adds questions, content, and generation logic for one kind of project (for example, `python-uv`). The user picks one with the `project_type` question. Each project type lives in its own directory:
 
 ```
-template/__project_types/<project_type>/
+template/__project_types/{% if project_type == '<project_type>' %}customizations{% endif %}/
 ```
+
+The directory name has a condition so that copier only renders the selected type's files, which may use answers that other types do not define. Only one type is ever rendered, so every type's directory renders as `__project_types/customizations`, which is where generation looks for it.
 
 `__project_types` is deleted from the generated project after generation, so nothing in it ends up in the output unless a hook or fragment puts it there.
 
 ## Adding a Project Type
 
 1. Add a `"<project_type> - <description>": <project_type>` entry to the `project_type` `choices` in [copier.yml](copier.yml). The key is the label displayed to the user; the value is the stored answer.
-2. Create `template/__project_types/<project_type>/copier.yml`. It is required, even if it is empty (see [none/copier.yml](template/__project_types/none/copier.yml)).
-3. Create the fragments directory `template/__project_types/<project_type>/{% if project_type == '<project_type>' %}fragments{% endif %}/`, and add a file for every fragment listed in [Required Fragments](#required-fragments).
-4. Run `uv run pytest` and review the new snapshot. The tests in [tests/template_test.py](tests/template_test.py) find project types from the `__project_types` directory, so the new type is tested automatically.
+2. Create the project type directory `template/__project_types/{% if project_type == '<project_type>' %}customizations{% endif %}/`.
+3. Create `copier.yml` in the project type directory. It is required, even if it is empty (see [none/copier.yml](<template/__project_types/{% if project_type == 'none' %}customizations{% endif %}/copier.yml>)).
+4. Create a `fragments` directory in the project type directory, and add a file for every fragment listed in [Required Fragments](#required-fragments).
+5. Run `uv run pytest` and review the new snapshot. The tests in [tests/template_test.py](tests/template_test.py) find project types from the conditions in the `__project_types` directory names, so the new type is tested automatically. `test_DirectoryNames` fails if a directory name does not follow the convention above.
 
 ## What Can Be Customized
 
 | Item | Location | Required |
 | --- | --- | --- |
 | [Questions](#questions) | `copier.yml` | Yes |
-| [Fragments](#fragments) | `{% if project_type == '<project_type>' %}fragments{% endif %}/` | Yes |
+| [Fragments](#fragments) | `fragments/` | Yes |
 | [Initialize hook](#hooks) | `initialize.py` | No |
 | [Cleanup hook](#hooks) | `cleanup.py` | No |
 | [Excluded directories](#excluded-directories) | `excluded_directories` | No |
@@ -32,7 +35,7 @@ template/__project_types/<project_type>/
 - Every question must have a `when` condition that checks `project_type`, for example `when: "{{ project_type == 'python-uv' }}"`.
 - Question names must be unique across all project types.
 
-Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python-uv/copier.yml](template/__project_types/python-uv/copier.yml)).
+Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python-uv/copier.yml](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/copier.yml>)).
 
 ### Fragments
 
@@ -47,10 +50,8 @@ Shared template files use fragments through a second rendering pass that runs af
   {% raw %}{{{ bug_report_environment }}}{% endraw %}
   ```
 
-- Undefined fragments cause an error. **Every project type must provide every fragment that the shared templates use**, even if it is empty (see [none/fragments/bug_report_environment](<template/__project_types/none/{% if project_type == 'none' %}fragments{% endif %}/bug_report_environment>)).
+- Undefined fragments cause an error. **Every project type must provide every fragment that the shared templates use**, even if it is empty (see [none/fragments/bug_report_environment](<template/__project_types/{% if project_type == 'none' %}customizations{% endif %}/fragments/bug_report_environment>)).
 - Fragment content is inserted exactly as written, including any trailing newline.
-
-The fragments directory name has a condition so that copier only renders the selected type's fragments, which may use answers that other types do not define.
 
 #### Required Fragments
 
@@ -79,7 +80,7 @@ Both hooks run again on `copier update`, so they must work when the destination 
 
 ### Excluded Directories
 
-The fragment pass walks the whole generated project looking for `.jinja` files. `__project_types`, `__tools`, and `.git` are always skipped. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python-uv/excluded_directories](template/__project_types/python-uv/excluded_directories):
+The fragment pass walks the whole generated project looking for `.jinja` files. Only `.git` is always skipped. `__project_types` and `__tools` are walked so that files a hook moves into place can use fragments. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python-uv/excluded_directories](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/excluded_directories>):
 
 ```
 .venv

@@ -11,7 +11,7 @@ import jinja2
 # |  Initialize
 # |
 # ----------------------------------------------------------------------
-project_type_root = Path(__file__).parent.parent / "__project_types" / "{{project_type}}"
+project_type_root = Path(__file__).parent.parent / "__project_types" / "customizations"
 if not project_type_root.is_dir():
     raise Exception(f"Project type root '{project_type_root}' does not exist.")
 
@@ -58,7 +58,7 @@ environment = jinja2.Environment(
 
 output_root = Path(__file__).parent.parent
 
-excluded_names = ["__project_types", "__tools", ".git"]
+excluded_names = [".git"]
 
 # Project types list directories they create (such as .venv), one per line, so that those trees are not
 # searched for templates.
