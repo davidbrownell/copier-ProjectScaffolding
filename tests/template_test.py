@@ -51,6 +51,25 @@ class TestGeneration:
 
         assert _ReadFiles(output_dir) == snapshot
 
+    # Answers whose README content `test_Files` does not render
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"license": "MIT"},
+            {"project_type": "python-uv", "python_package_name": "My_Package", "install_ty": False},
+            {
+                "project_type": "python-uv",
+                "coverage_badge_gist_id": "abc123",
+                "sign_artifacts_public_key": "public_key",
+            },
+        ],
+        ids=["license", "python-uv-package-name-without-ty", "python-uv-coverage-and-signing"],
+    )
+    def test_Readme(self, tmp_path, snapshot, data):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", **data)
+
+        assert (output_dir / "README.md").read_text(encoding="utf-8") == snapshot
+
     def test_ConfigurationNotCopied(self, tmp_path, project_type):
         # `_subdirectory` must restrict output to the template directory
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
@@ -166,6 +185,8 @@ class TestRequiredQuestions:
             ("github_host", "github.com"),
             ("github_host", "https://github.com/"),
             ("github_host", "https://github.com/jdoe"),
+            # Would be evaluated when initialize.py renders README.md a second time
+            ("github_host", "https://{{{7*7}}}"),
             ("github_username", "-jdoe"),
             ("github_username", "jdoe-"),
             ("github_username", "j--doe"),
