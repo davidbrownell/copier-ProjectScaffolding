@@ -1,0 +1,13 @@
+title: Create a <code>GitHub</code> Personal Access Token for <code>gists</code>
+content: |
+  <p>Create a GitHub Personal Access Token (PAT) used to persist code coverage information between Continuous Integration runs.</p>
+  <ol>
+    <li>Visit <a href="{{ github_host }}/settings/tokens?type=beta" target="_blank">{{ github_host }}/settings/tokens?type=beta</a>.</li>
+    <li>Click the "Generate new token" button.</li>
+    <li>Name the token <code>GitHub Workflow Gist ({{ github_repo_name }})</code>.</li>
+    <li>In the "Repository access" section, select "Only select repositories", then select <code>{{ github_repo_name }}</code>.</li>
+    <li>In the "Permissions" section, click the "Account" tab, click the "Add permissions" button, and select the "Gists" checkbox.</li>
+    <li>In the "Gists" item that appears in the list of permissions, ensure that "Access" is set to "Read and write".</li>
+    <li>Click the "Generate token" button.</li>
+    <li>Copy the token for use in the next step.</li>
+  </ol>

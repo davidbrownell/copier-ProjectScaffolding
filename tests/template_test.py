@@ -1,11 +1,14 @@
 """Tests that verify the copier template generates the expected output."""
 
 import datetime
+import itertools
+import os
 import re
 import shutil
 import subprocess
 import sys
 import textwrap
+import threading
 
 from pathlib import Path
 
@@ -47,31 +50,41 @@ class TestGeneration:
         "data",
         [
             *(
-                pytest.param({"project_type": project_type, "license": "None"}, id=project_type)
-                for project_type in _PROJECT_TYPES
+                pytest.param(
+                    {"project_type": "none", "license": license_name}, id=f"none-license-{license_name}"
+                )
+                for license_name in ["None", "MIT"]
             ),
-            # License content does not vary by project type
-            pytest.param({"project_type": "none", "license": "MIT"}, id="license-MIT"),
+            # Every combination of the values that are conditionally rendered for python-uv projects. License
+            # content does not vary by project type, so it is covered by the "none" project type only.
+            *(
+                pytest.param(
+                    {
+                        "project_type": "python-uv",
+                        "license": "None",
+                        "install_ty": install_ty,
+                        "sign_artifacts": sign_artifacts,
+                        "sign_artifacts_public_key": "public_key" if public_key else "",
+                        **(
+                            {"coverage_badge_gist_id": "abc123", "coverage_badge_gist_username": "other"}
+                            if coverage
+                            else {}
+                        ),
+                    },
+                    id=f"python-uv-ty-{install_ty}-sign-{sign_artifacts}-key-{public_key}-coverage-{coverage}",
+                )
+                for install_ty, sign_artifacts, public_key, coverage in itertools.product(
+                    *([[False, True]] * 4)
+                )
+            ),
             pytest.param(
                 {
                     "project_type": "python-uv",
                     "license": "None",
                     "python_package_name": "My_Package",
                     "python_versions": "3.13, 3.12",
-                    "sign_artifacts": False,
-                    "install_ty": False,
                 },
-                id="python-uv-options-disabled",
-            ),
-            pytest.param(
-                {
-                    "project_type": "python-uv",
-                    "license": "None",
-                    "coverage_badge_gist_id": "abc123",
-                    "coverage_badge_gist_username": "other",
-                    "sign_artifacts_public_key": "public_key",
-                },
-                id="python-uv-coverage-and-signing",
+                id="python-uv-custom-package",
             ),
         ],
     )
@@ -280,7 +293,7 @@ class TestProjectType:
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
 
         # Directories used only while generating must be removed by the post-generation tasks
-        for name in ["__licenses", "__project_types", "__tools"]:
+        for name in ["__licenses", "__post_generation_instructions", "__project_types", "__tools"]:
             assert not (output_dir / name).exists(), name
 
         assert f"\nproject_type: {project_type}\n" in (output_dir / ".copier-answers.yml").read_text(
@@ -324,12 +337,7 @@ class TestProjectType:
             encoding="utf-8",
         )
 
-        output_dir = _Generate(
-            tmp_path / "output",
-            template_dir=template_dir,
-            project_name="MyProject",
-            project_type=project_type,
-        )
+        output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
 
         assert (output_dir / "rendered_project_types.txt").read_text(
             encoding="utf-8"
@@ -469,12 +477,7 @@ class TestPopulateContent:
             f'import shutil\n\nshutil.copy("{generation_dir}/sample.txt", "sample.txt")\n', encoding="utf-8"
         )
 
-        output_dir = _Generate(
-            tmp_path / "output",
-            template_dir=template_dir,
-            project_name="MyProject",
-            project_type=project_type,
-        )
+        output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
 
         assert (output_dir / "sample.txt").read_text(encoding="utf-8") == "content"
 
@@ -534,6 +537,149 @@ class TestPopulateContent:
                 project_name="MyProject",
                 project_type=project_type,
             )
+        )
+
+
+# ----------------------------------------------------------------------
+# The page's script (check marks and copy buttons) runs only in a browser, which these tests do not drive;
+# the script's content is verified by the `test_Files` snapshots.
+class TestPostGenerationInstructions:
+    def test_ProjectTypeStepsOrdered(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+
+        # "450" sorts after "0600" as text, so this also verifies that numbers are compared numerically
+        for filename in ["0050_first.yaml", "450_middle.yaml", "9999_last.yaml"]:
+            _WriteStep(template_dir, project_type, filename)
+
+        # Project types may define their own steps, so the expected order is relative to the unmodified steps
+        step_ids = _ReadStepIds(
+            _Generate(tmp_path / "expected", project_name="MyProject", project_type=project_type)
+        )
+        middle_index = step_ids.index("commit_files")
+
+        assert _ReadStepIds(_GenerateWithTemplate(tmp_path, template_dir, project_type)) == [
+            "first",
+            *step_ids[:middle_index],
+            "middle",
+            *step_ids[middle_index:],
+            "last",
+        ]
+
+    def test_MissingProjectTypeSteps(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        shutil.rmtree(_GetStepsRoot(template_dir, project_type))
+
+        assert _ReadStepIds(_GenerateWithTemplate(tmp_path, template_dir, project_type)) == [
+            "resolve_readme_todos",
+            "commit_files",
+            "delete_instructions",
+        ]
+
+    def test_StepDirectoryIgnored(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteStep(template_dir, project_type, "0050_nested.yaml/0050_first.yaml")
+
+        assert _ReadStepIds(_GenerateWithTemplate(tmp_path, template_dir, project_type)) == _ReadStepIds(
+            _Generate(tmp_path / "expected", project_name="MyProject", project_type=project_type)
+        )
+
+    def test_StepContent(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteStep(
+            template_dir,
+            project_type,
+            "0050_sample.yaml.jinja",
+            "title: Sample <code>{{ project_name }}</code>\ncontent: |\n  <p>First</p>\n  <p>Second</p>\n",
+        )
+
+        content = (
+            _GenerateWithTemplate(tmp_path, template_dir, project_type) / "post_generation_instructions.html"
+        ).read_text(encoding="utf-8")
+
+        assert (
+            textwrap.dedent(
+                """\
+                    <li id="sample">
+                      <details open>
+                        <summary><h2>Sample <code>MyProject</code></h2></summary>
+                <p>First</p>
+                <p>Second</p>
+                      </details>
+                    </li>
+                """
+            )
+            in content
+        )
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("first.yaml", "must be named '<number>_<name>.yaml'."),
+            ("0050_first.yml", "must be named '<number>_<name>.yaml'."),
+            ("0350_resolve_readme_todos.yaml", "has a name that is not unique."),
+        ],
+    )
+    def test_InvalidFilename(self, tmp_path, capfd, project_type, filename, expected):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteStep(template_dir, project_type, filename)
+
+        output_dir = tmp_path / "output"
+        step_filename = _GetGeneratedStepFilename(output_dir, filename)
+
+        assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
+            f"Exception: Post generation step '{step_filename}' {expected}"
+        )
+
+    def test_MissingTitle(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteStep(template_dir, project_type, "0050_sample.yaml", "content: Content\n")
+
+        output_dir = tmp_path / "output"
+        step_filename = _GetGeneratedStepFilename(output_dir, "0050_sample.yaml")
+
+        assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
+            f"Exception: Error processing post generation step '{step_filename}': 'title'"
+        )
+
+    def test_ActionRequiredMessage(self, tmp_path, capfd):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject")
+
+        assert _FormatActionRequiredMessage(_GetInstructionsUri(output_dir)) in capfd.readouterr().out
+
+    def test_ActionRequiredMessageInTerminal(self, tmp_path):
+        pty = pytest.importorskip("pty")
+
+        output_dir = tmp_path / "output"
+        instructions_uri = _GetInstructionsUri(output_dir)
+
+        master_fd, terminal_fd = pty.openpty()
+        stdout_fd = os.dup(1)
+        output = bytearray()
+
+        # Read while generating so that generation cannot block on a full terminal buffer
+        reader = threading.Thread(target=_ReadTerminal, args=(master_fd, output))
+        reader.start()
+
+        try:
+            # Copier's tasks inherit file descriptor 1
+            os.dup2(terminal_fd, 1)
+            _Generate(output_dir, project_name="MyProject")
+        finally:
+            os.dup2(stdout_fd, 1)
+            os.close(stdout_fd)
+            os.close(terminal_fd)
+
+        reader.join()
+        os.close(master_fd)
+
+        assert (
+            _FormatActionRequiredMessage(
+                f"\033]8;;{instructions_uri}\033\\{instructions_uri}\033]8;;\033\\",
+                highlight="\033[1;33m",
+                reset="\033[0m",
+            )
+            # The terminal translates newlines
+            in output.decode("utf-8").replace("\r\n", "\n")
         )
 
 
@@ -658,6 +804,72 @@ def _AssertExcluded(tmp_path: Path, name: str, **kwargs) -> None:
     _Generate(tmp_path / "output", project_name="MyProject", **kwargs)
 
     assert template_filename.read_text(encoding="utf-8") == content
+
+
+def _GetStepsRoot(template_dir: Path, project_type: str) -> Path:
+    return _GetProjectTypeRoot(template_dir, project_type) / "post_generation_instructions"
+
+
+def _WriteStep(
+    template_dir: Path, project_type: str, filename: str, content: str = "title: Title\ncontent: Content\n"
+) -> None:
+    step_filename = _GetStepsRoot(template_dir, project_type) / filename
+    step_filename.parent.mkdir(parents=True, exist_ok=True)
+
+    step_filename.write_text(content, encoding="utf-8")
+
+
+def _GetGeneratedStepFilename(output_dir: Path, filename: str) -> Path:
+    return output_dir / "__project_types" / "customizations" / "post_generation_instructions" / filename
+
+
+def _GenerateWithTemplate(tmp_path: Path, template_dir: Path, project_type: str) -> Path:
+    return _Generate(
+        tmp_path / "output", template_dir=template_dir, project_name="MyProject", project_type=project_type
+    )
+
+
+def _ReadStepIds(output_dir: Path) -> list[str]:
+    return re.findall(
+        r'<li id="([^"]+)">', (output_dir / "post_generation_instructions.html").read_text(encoding="utf-8")
+    )
+
+
+def _GetInstructionsUri(output_dir: Path) -> str:
+    return (output_dir / "post_generation_instructions.html").resolve().as_uri()
+
+
+def _FormatActionRequiredMessage(instructions_link: str, highlight: str = "", reset: str = "") -> str:
+    banner = "=" * 80
+
+    return textwrap.dedent(
+        f"""\
+        {highlight}{banner}
+        {banner}
+
+            ACTION REQUIRED: Generation is not complete.
+
+            Open '{instructions_link}' in a browser
+            and complete the steps it lists.
+
+        {banner}
+        {banner}{reset}
+        """
+    )
+
+
+def _ReadTerminal(fd: int, output: bytearray) -> None:
+    while True:
+        try:
+            content = os.read(fd, 4096)
+        except OSError:
+            # Linux raises rather than returning EOF once the terminal is closed
+            return
+
+        if not content:
+            return
+
+        output += content
 
 
 def _ReadBugReportEnvironment(output_dir: Path) -> str:

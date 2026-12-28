@@ -1,0 +1,7 @@
+title: Initialize dependencies
+content: |
+  <p>Initialize local Python dependencies using <a href="https://docs.astral.sh/uv" target="_blank">uv</a>.</p>
+  <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+  <pre>
+    uv sync
+  </pre>

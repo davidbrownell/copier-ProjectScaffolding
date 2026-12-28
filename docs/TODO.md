@@ -1,12 +1,8 @@
-# General
-
-- `post_generation_instructions.md`
-
 # Python
 
 - `.github/actions/release_impl/action.yml`
 - `.github/actions/release_impl/retry.sh`
-- `.github/workflows/CICD_impl.yml`
+- `.github/workflows/CICD_impl.yml` (grant `contents: write` only to the job that creates tags)
 - `.github/workflows/CICD.yml`
 - `.github/workflows/codeql.yml`
 - `.github/release_sources.yaml`
@@ -18,4 +14,4 @@
 - `.pyproject.fragment`
 - `README.md` updates
 - `DEVELOPMENT.md` updates
-- `post_generation_instructions.md` updates
+- `post_generation_instructions.html` updates
