@@ -52,6 +52,9 @@ jobs:
     release:
         needs: [validate]
 
+        # A skipped required check counts as passing; run regardless so that a failed validation blocks merging.
+        if: ${{ always() }}
+
         name: Release
         runs-on: ubuntu-latest
 
@@ -59,6 +62,10 @@ jobs:
             contents: write # To tag the repository and create the release
 
         steps:
+            - name: Validation Succeeded?
+              if: ${{ needs.validate.result != 'success' }}
+              run: exit 1
+
             - uses: actions/checkout@v6
               with:
                   fetch-depth: 0
