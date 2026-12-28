@@ -40,8 +40,9 @@ github_host:
   type: str
   help: Enter the GitHub URL (note that this should not include the user/organization or repository names).
   default: https://github.com
+  # Restricted to host characters because the value reaches files that initialize.py renders a second time
   validator: |-
-    {% if not (github_host | regex_search('^https?://[^\\s/]+(?!\n)$')) %}
+    {% if not (github_host | regex_search('^https?://[a-zA-Z0-9.-]+(:[0-9]+)?(?!\n)$')) %}
       Please enter a valid URL (e.g. https://github.com) without a path or trailing slash.
     {% endif %}
 

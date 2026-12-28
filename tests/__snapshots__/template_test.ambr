@@ -227,6 +227,41 @@
       Thank you for contributing to our project!
   
     ''',
+    'README.md': '''
+      **Project:**
+      [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+      
+      ## Contents
+      - [Overview](#overview)
+      - [Installation](#installation)
+      - [Development](#development)
+      - [Additional Information](#additional-information)
+      
+      ## Overview
+      TODO: Complete this section
+      
+      ### How to use `MyProject`
+      TODO: Complete this section
+      
+      ## Installation
+      TODO: Complete this section
+      
+      ## Development
+      Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+      
+      ## Additional Information
+      Additional information can be found at these locations.
+      
+      | Title | Document | Description |
+      | --- | --- | --- |
+      | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+      | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
+      | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+      | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
+      | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
+      | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+  
+    ''',
     'SECURITY.md': '''
       # Security
       
@@ -495,6 +530,57 @@
       Thank you for contributing to our project!
   
     ''',
+    'README.md': '''
+      **Project:**
+      [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+      
+      **Package:**
+      [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/myproject?color=dark-green)](https://pypi.org/project/myproject/)
+      [![PyPI - Version](https://img.shields.io/pypi/v/myproject?color=dark-green)](https://pypi.org/project/myproject/)
+      [![PyPI - Downloads](https://img.shields.io/pypi/dm/myproject)](https://pypistats.org/packages/myproject)
+      
+      **Development:**
+      [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+      [![ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+      [![ty](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json)](https://github.com/astral-sh/ty)
+      [![pytest](https://img.shields.io/badge/pytest-enabled-brightgreen)](https://docs.pytest.org/)
+      [![CI](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml/badge.svg)](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml)
+      
+      ## Contents
+      - [Overview](#overview)
+      - [Installation](#installation)
+      - [Development](#development)
+      - [Additional Information](#additional-information)
+      
+      ## Overview
+      TODO: Complete this section
+      
+      ### How to use `MyProject`
+      TODO: Complete this section
+      
+      ## Installation
+      
+      | Installation Method | Command |
+      | --- | --- |
+      | Via [uv](https://github.com/astral-sh/uv) | `uv add myproject` |
+      | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
+      
+      ## Development
+      Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+      
+      ## Additional Information
+      Additional information can be found at these locations.
+      
+      | Title | Document | Description |
+      | --- | --- | --- |
+      | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+      | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
+      | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+      | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
+      | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
+      | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+  
+    ''',
     'SECURITY.md': '''
       # Security
       
@@ -528,4 +614,172 @@
   
     ''',
   })
+# ---
+# name: TestGeneration.test_Readme[license]
+  '''
+  **Project:**
+  [![License](https://img.shields.io/github/license/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/blob/main/LICENSE)
+  [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+  
+  ## Contents
+  - [Overview](#overview)
+  - [Installation](#installation)
+  - [Development](#development)
+  - [Additional Information](#additional-information)
+  - [License](#license)
+  
+  ## Overview
+  TODO: Complete this section
+  
+  ### How to use `MyProject`
+  TODO: Complete this section
+  
+  ## Installation
+  TODO: Complete this section
+  
+  ## Development
+  Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+  
+  ## Additional Information
+  Additional information can be found at these locations.
+  
+  | Title | Document | Description |
+  | --- | --- | --- |
+  | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+  | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
+  | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+  | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
+  | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
+  | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+  
+  ## License
+  `MyProject` is licensed under the <a href="https://choosealicense.com/licenses/MIT/" target="_blank">MIT</a> license.
+  
+  '''
+# ---
+# name: TestGeneration.test_Readme[python-uv-coverage-and-signing]
+  '''
+  **Project:**
+  [![License](https://img.shields.io/github/license/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/blob/main/LICENSE)
+  [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+  
+  **Package:**
+  [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/myproject?color=dark-green)](https://pypi.org/project/myproject/)
+  [![PyPI - Version](https://img.shields.io/pypi/v/myproject?color=dark-green)](https://pypi.org/project/myproject/)
+  [![PyPI - Downloads](https://img.shields.io/pypi/dm/myproject)](https://pypistats.org/packages/myproject)
+  
+  **Development:**
+  [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+  [![ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+  [![ty](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json)](https://github.com/astral-sh/ty)
+  [![pytest](https://img.shields.io/badge/pytest-enabled-brightgreen)](https://docs.pytest.org/)
+  [![CI](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml/badge.svg)](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml)
+  [![Code Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/jdoe/abc123/raw/MyProject_code_coverage.json)](https://github.com/jdoe/MyProject/actions)
+  
+  ## Contents
+  - [Overview](#overview)
+  - [Installation](#installation)
+  - [Development](#development)
+  - [Additional Information](#additional-information)
+  - [License](#license)
+  
+  ## Overview
+  TODO: Complete this section
+  
+  ### How to use `MyProject`
+  TODO: Complete this section
+  
+  ## Installation
+  
+  | Installation Method | Command |
+  | --- | --- |
+  | Via [uv](https://github.com/astral-sh/uv) | `uv add myproject` |
+  | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
+  
+  ### Verifying Signed Artifacts
+  Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
+  file `./minisign_key.pub`.
+  
+  To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
+  
+  ```shell
+  uv run --with py-minisign python -c "import minisign; minisign.PublicKey.from_file('minisign_key.pub').verify_file('<artifact_filename>'); print('The file has been verified.')"
+  ```
+  
+  ## Development
+  Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+  
+  ## Additional Information
+  Additional information can be found at these locations.
+  
+  | Title | Document | Description |
+  | --- | --- | --- |
+  | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+  | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
+  | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+  | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
+  | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
+  | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+  
+  ## License
+  `MyProject` is licensed under the <a href="https://choosealicense.com/licenses/MIT/" target="_blank">MIT</a> license.
+  
+  '''
+# ---
+# name: TestGeneration.test_Readme[python-uv-package-name-without-ty]
+  '''
+  **Project:**
+  [![License](https://img.shields.io/github/license/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/blob/main/LICENSE)
+  [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+  
+  **Package:**
+  [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/My_Package?color=dark-green)](https://pypi.org/project/My_Package/)
+  [![PyPI - Version](https://img.shields.io/pypi/v/My_Package?color=dark-green)](https://pypi.org/project/My_Package/)
+  [![PyPI - Downloads](https://img.shields.io/pypi/dm/My_Package)](https://pypistats.org/packages/my-package)
+  
+  **Development:**
+  [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+  [![ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+  [![pytest](https://img.shields.io/badge/pytest-enabled-brightgreen)](https://docs.pytest.org/)
+  [![CI](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml/badge.svg)](https://github.com/jdoe/MyProject/actions/workflows/CICD.yml)
+  
+  ## Contents
+  - [Overview](#overview)
+  - [Installation](#installation)
+  - [Development](#development)
+  - [Additional Information](#additional-information)
+  - [License](#license)
+  
+  ## Overview
+  TODO: Complete this section
+  
+  ### How to use `MyProject`
+  TODO: Complete this section
+  
+  ## Installation
+  
+  | Installation Method | Command |
+  | --- | --- |
+  | Via [uv](https://github.com/astral-sh/uv) | `uv add My_Package` |
+  | Via [pip](https://pip.pypa.io/en/stable/) | `pip install My_Package` |
+  
+  ## Development
+  Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+  
+  ## Additional Information
+  Additional information can be found at these locations.
+  
+  | Title | Document | Description |
+  | --- | --- | --- |
+  | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+  | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
+  | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+  | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
+  | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
+  | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+  
+  ## License
+  `MyProject` is licensed under the <a href="https://choosealicense.com/licenses/MIT/" target="_blank">MIT</a> license.
+  
+  '''
 # ---
