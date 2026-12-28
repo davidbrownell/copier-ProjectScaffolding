@@ -43,32 +43,42 @@ def project_type(request) -> str:
 
 # ----------------------------------------------------------------------
 class TestGeneration:
-    def test_Files(self, tmp_path, snapshot, project_type):
-        # No license, as license content varies by year
-        output_dir = _Generate(
-            tmp_path / "output", project_name="MyProject", project_type=project_type, license="None"
-        )
-
-        assert _ReadFiles(output_dir) == snapshot
-
-    # Answers whose README content `test_Files` does not render
     @pytest.mark.parametrize(
         "data",
         [
-            {"license": "MIT"},
-            {"project_type": "python-uv", "python_package_name": "My_Package", "install_ty": False},
-            {
-                "project_type": "python-uv",
-                "coverage_badge_gist_id": "abc123",
-                "sign_artifacts_public_key": "public_key",
-            },
+            *(
+                pytest.param({"project_type": project_type, "license": "None"}, id=project_type)
+                for project_type in _PROJECT_TYPES
+            ),
+            # License content does not vary by project type
+            pytest.param({"project_type": "none", "license": "MIT"}, id="license-MIT"),
+            pytest.param(
+                {
+                    "project_type": "python-uv",
+                    "license": "None",
+                    "python_package_name": "My_Package",
+                    "python_versions": "3.13, 3.12",
+                    "sign_artifacts": False,
+                    "install_ty": False,
+                },
+                id="python-uv-options-disabled",
+            ),
+            pytest.param(
+                {
+                    "project_type": "python-uv",
+                    "license": "None",
+                    "coverage_badge_gist_id": "abc123",
+                    "coverage_badge_gist_username": "other",
+                    "sign_artifacts_public_key": "public_key",
+                },
+                id="python-uv-coverage-and-signing",
+            ),
         ],
-        ids=["license", "python-uv-package-name-without-ty", "python-uv-coverage-and-signing"],
     )
-    def test_Readme(self, tmp_path, snapshot, data):
+    def test_Files(self, tmp_path, snapshot, data):
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", **data)
 
-        assert (output_dir / "README.md").read_text(encoding="utf-8") == snapshot
+        assert _ReadFiles(output_dir) == snapshot
 
     def test_ConfigurationNotCopied(self, tmp_path, project_type):
         # `_subdirectory` must restrict output to the template directory
@@ -157,6 +167,7 @@ class TestRequiredQuestions:
             ("github_host", "http://github.example.com:8080"),
             ("github_username", "j-doe-1"),
             ("github_repo_name", "My.Repo_1-x"),
+            ("default_branch", "release/v1.x_2-a"),
         ],
     )
     def test_Valid(self, tmp_path, name, value):
@@ -174,7 +185,7 @@ class TestRequiredQuestions:
     @pytest.mark.parametrize(
         ("name", "value"),
         [
-            *((name, "") for name in [*_REQUIRED_DATA, "github_host", "github_repo_name"]),
+            *((name, "") for name in [*_REQUIRED_DATA, "github_host", "github_repo_name", "default_branch"]),
             ("author_name", " \t "),
             ("author_name", "Jane\nDoe"),
             ("author_name", "Jane Doe\r"),
@@ -193,6 +204,9 @@ class TestRequiredQuestions:
             ("github_username", "j doe"),
             ("github_repo_name", "my repo"),
             ("github_repo_name", "jdoe/repo"),
+            ("default_branch", "-main"),
+            ("default_branch", "my branch"),
+            ("default_branch", "{{{7*7}}}"),
         ],
     )
     def test_Invalid(self, tmp_path, name, value):
@@ -578,12 +592,17 @@ def _Generate(output_dir: Path, *, template_dir: Path = _REPO_ROOT, omit: str | 
 
 
 def _ReadFiles(output_dir: Path) -> dict[str, str]:
-    # These answers vary by machine and by commit
+    # These answers vary by machine and by commit, and license copyrights vary by year
     return {
         path.relative_to(output_dir).as_posix(): re.sub(
-            r"^(_commit|_src_path): .*$",
-            r"\1: <normalized>",
-            path.read_text(encoding="utf-8"),
+            r"^(Copyright(?: \([cC]\))?) \d{4} ",
+            r"\1 <year> ",
+            re.sub(
+                r"^(_commit|_src_path): .*$",
+                r"\1: <normalized>",
+                path.read_text(encoding="utf-8"),
+                flags=re.MULTILINE,
+            ),
             flags=re.MULTILINE,
         )
         for path in sorted(output_dir.rglob("*"))

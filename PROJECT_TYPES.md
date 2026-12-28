@@ -60,6 +60,8 @@ Every project type must define each of these fragments.
 | Fragment | Used in | Value |
 | --- | --- | --- |
 | `bug_report_environment` | `.github/ISSUE_TEMPLATE/bug_report.md` | Markdown list items appended to the "Environment" section, after the shared `- OS:` item. Each line has the form `- <Name>: [e.g. <example>]` and ends with a newline. Leave the file empty if the project type requests no additional environment details. |
+| `development_activities` | `DEVELOPMENT.md` | Markdown content of the "Development Activities" section. |
+| `development_enlistment_steps` | `DEVELOPMENT.md` | Markdown table rows appended to the "Enlistment" table, directly after the shared `1. Clone the repository locally.` row. Each row has three columns (step, command line, additional information), and steps are numbered starting at 2. |
 | `readme_badges` | `README.md` | Markdown appended directly after the shared project badges. Start with two newlines so that the content begins a new paragraph (for example, `**Package:**` followed by badge lines). Leave the file empty if the project type adds no badges. |
 | `readme_installation` | `README.md` | Markdown content of the "Installation" section. |
 

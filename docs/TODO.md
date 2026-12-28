@@ -1,6 +1,5 @@
 # General
 
-- `DEVELOPMENT.md`
 - `post_generation_instructions.md`
 
 # Python
