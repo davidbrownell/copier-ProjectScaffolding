@@ -1,0 +1,23 @@
+title: Create a project-scoped <code>PyPI</code> token
+content: |
+  <p>Create a <a href="https://pypi.org" target="_blank">PyPI</a> token scoped to <code>{{ python_package_name }}</code> only.</p>
+  <ol>
+    <li>Visit <a href="https://pypi.org/manage/account/token/" target="_blank">https://pypi.org/manage/account/token/</a>.</li>
+    <li>
+      <p>Enter these values:</p>
+      <p>
+        <table>
+          <tr>
+            <th>Token name:</th>
+            <td><code>CI Publish Action ({{ python_package_name }})</code></td>
+          </tr>
+          <tr>
+            <th>Scope:</th>
+            <td><code>Project: {{ python_package_name }}</code></td>
+          </tr>
+        </table>
+      </p>
+    </li>
+    <li>Click the "Create token" button.</li>
+    <li>Click the "Copy token" button for use in the next step.</li>
+  </ol>

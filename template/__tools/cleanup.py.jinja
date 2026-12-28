@@ -32,4 +32,45 @@ if potential_filename.is_file():
 # |
 # ----------------------------------------------------------------------
 shutil.rmtree("__licenses")
+shutil.rmtree("__post_generation_instructions")
 shutil.rmtree("__project_types")
+
+
+# ----------------------------------------------------------------------
+# |
+# |  Post Generation Instructions
+# |
+# ----------------------------------------------------------------------
+# Emphasized so that the message is not lost in copier's output.
+instructions_uri = Path("post_generation_instructions.html").resolve().as_uri()
+
+if sys.stdout.isatty():
+    highlight = "\033[1;33m"
+    reset = "\033[0m"
+
+    # OSC 8 hyperlink; terminals without support display the text only.
+    instructions_link = f"\033]8;;{instructions_uri}\033\\{instructions_uri}\033]8;;\033\\"
+else:
+    highlight = ""
+    reset = ""
+    instructions_link = instructions_uri
+
+banner = "=" * 80
+
+sys.stdout.write(
+    f"""
+
+{highlight}{banner}
+{banner}
+
+    ACTION REQUIRED: Generation is not complete.
+
+    Open '{instructions_link}' in a browser
+    and complete the steps it lists.
+
+{banner}
+{banner}{reset}
+
+
+"""
+)

@@ -1,9 +1,11 @@
 import importlib.util
+import re
 import sys
 
 from pathlib import Path
 
 import jinja2
+import yaml
 
 
 # ----------------------------------------------------------------------
@@ -11,7 +13,9 @@ import jinja2
 # |  Initialize
 # |
 # ----------------------------------------------------------------------
-project_type_root = Path(__file__).parent.parent / "__project_types" / "customizations"
+output_root = Path(__file__).parent.parent
+
+project_type_root = output_root / "__project_types" / "customizations"
 if not project_type_root.is_dir():
     raise Exception(f"Project type root '{project_type_root}' does not exist.")
 
@@ -25,6 +29,53 @@ if potential_filename.is_file():
     spec.loader.exec_module(importlib.util.module_from_spec(spec))
 
     sys.stdout.write("\n\n")
+
+
+# ----------------------------------------------------------------------
+# |
+# |  Collect Post Generation Steps
+# |
+# ----------------------------------------------------------------------
+step_infos: list[tuple[int, str, Path]] = []
+
+for steps_root in [
+    output_root / "__post_generation_instructions",
+    project_type_root / "post_generation_instructions",
+]:
+    if not steps_root.is_dir():
+        continue
+
+    for step_filename in steps_root.iterdir():
+        if not step_filename.is_file():
+            continue
+
+        match = re.fullmatch(r"(?P<number>\d+)_(?P<id>.+)\.yaml", step_filename.name)
+        if match is None:
+            raise Exception(f"Post generation step '{step_filename}' must be named '<number>_<name>.yaml'.")
+
+        # The id excludes the number so that renumbering a step preserves its completion state
+        step_infos.append((int(match.group("number")), match.group("id"), step_filename))
+
+# Shared and project type steps are ordered together so that a project type can insert steps anywhere
+step_infos.sort(key=lambda step_info: step_info[:2])
+
+post_generation_steps: list[dict[str, str]] = []
+step_ids: set[str] = set()
+
+for _, step_id, step_filename in step_infos:
+    if step_id in step_ids:
+        raise Exception(f"Post generation step '{step_filename}' has a name that is not unique.")
+
+    step_ids.add(step_id)
+
+    try:
+        step = yaml.safe_load(step_filename.read_text())
+
+        post_generation_steps.append(
+            {"id": step_id, "title": step["title"], "content": step["content"].rstrip()}
+        )
+    except Exception as ex:
+        raise Exception(f"Error processing post generation step '{step_filename}': {ex}") from ex
 
 
 # ----------------------------------------------------------------------
@@ -56,8 +107,6 @@ environment = jinja2.Environment(
     undefined=jinja2.StrictUndefined,
 )
 
-output_root = Path(__file__).parent.parent
-
 excluded_names = [".git"]
 
 # Project types list directories they create (such as .venv), one per line, so that those trees are not
@@ -81,7 +130,7 @@ for root, directories, filenames in output_root.walk():
         try:
             template = environment.from_string(template_filename.read_text())
 
-            template_filename.with_suffix("").write_text(template.render(**fragments))
+            template_filename.with_suffix("").write_text(template.render(**fragments, post_generation_steps=post_generation_steps))
             template_filename.unlink()
         except Exception as ex:
             raise Exception(f"Error processing template '{template_filename}': {ex}") from ex

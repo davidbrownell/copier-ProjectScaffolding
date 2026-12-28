@@ -24,6 +24,7 @@ The directory name has a condition so that copier only renders the selected type
 | --- | --- | --- |
 | [Questions](#questions) | `copier.yml` | Yes |
 | [Fragments](#fragments) | `fragments/` | Yes |
+| [Post generation steps](#post-generation-steps) | `post_generation_instructions/` | No |
 | [Initialize hook](#hooks) | `initialize.py` | No |
 | [Cleanup hook](#hooks) | `cleanup.py` | No |
 | [Excluded directories](#excluded-directories) | `excluded_directories` | No |
@@ -65,6 +66,22 @@ Every project type must define each of these fragments.
 | `readme_badges` | `README.md` | Markdown appended directly after the shared project badges. Start with two newlines so that the content begins a new paragraph (for example, `**Package:**` followed by badge lines). Leave the file empty if the project type adds no badges. |
 | `readme_installation` | `README.md` | Markdown content of the "Installation" section. |
 
+### Post Generation Steps
+
+`post_generation_instructions.html` lists the steps to complete after the repository is generated. Each step has a checkbox, and checked steps are saved in the browser's local storage so that they persist when the page is reopened.
+
+Each step is a YAML file named `<number>_<name>.yaml`. Shared steps are in [template/__post_generation_instructions](template/__post_generation_instructions), and a project type adds its own steps in `post_generation_instructions/`. [initialize.py](template/__tools/initialize.py.jinja) sorts all steps together, first by number and then by name. Shared steps leave gaps between their numbers, so a project type can insert a step before, between, or after them by choosing its number (for example, `0450_create_pypi_token.yaml` runs between `0300` and `0600`).
+
+```yaml
+title: Create a PyPI token
+content: |
+  <p>...</p>
+```
+
+- `title` and `content` are HTML. `content` is inserted as written, so `<pre>` blocks keep their formatting. Each `<pre>` block, and each `<code>` element outside of `<pre>` and `title`, gets a button that copies its content.
+- A file may end in `.jinja`. Copier renders it with the answers and removes the suffix before the step is read.
+- `<name>` is the step's id, which is used to save its check mark. It must be unique across shared and project type steps. Renumbering a step keeps its check mark, but renaming it loses the check mark.
+
 ### Hooks
 
 `initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja` files that copier renders with the answers. The working directory is the root of the generated project.
@@ -73,10 +90,11 @@ Generation runs in this order:
 
 1. Copier asks questions and renders the template into the destination.
 2. The project type's `initialize.py` runs.
-3. Fragments are applied to `.jinja` files.
+3. Post generation steps are collected, and fragments are applied to `.jinja` files.
 4. The license is moved into place.
 5. The project type's `cleanup.py` runs.
-6. `__licenses`, `__project_types`, and `__tools` are deleted.
+6. `__licenses`, `__post_generation_instructions`, `__project_types`, and `__tools` are deleted.
+7. A message that links to `post_generation_instructions.html` is displayed.
 
 Use `initialize.py` for work that must happen before fragments are applied, such as creating files that themselves use fragments. Use `cleanup.py` for work that needs the final content, such as moving files out of `__project_types` before it is deleted.
 

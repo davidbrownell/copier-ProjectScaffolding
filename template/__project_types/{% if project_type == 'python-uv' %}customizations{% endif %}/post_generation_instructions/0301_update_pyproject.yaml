@@ -1,0 +1,7 @@
+title: Update <code>./pyproject.toml</code>
+content: |
+  <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
+  <ol>
+    <li>Open <code>./pyproject.toml</code> in a text editor.</li>
+    <li>Review the generated content and update it as necessary.</li>
+  </ol>
