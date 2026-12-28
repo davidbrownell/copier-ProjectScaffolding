@@ -27,6 +27,8 @@ _REQUIRED_DATA = {
 
 _PROJECT_TYPES_ROOT = _REPO_ROOT / "template" / "__project_types"
 
+_MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
+
 # Derived from the template so that new project types are covered automatically. Directories that do not
 # follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
 # collection.
@@ -64,18 +66,15 @@ class TestGeneration:
                         "license": "None",
                         "install_ty": install_ty,
                         "sign_artifacts": sign_artifacts,
-                        "sign_artifacts_public_key": "public_key" if public_key else "",
                         **(
                             {"coverage_badge_gist_id": "abc123", "coverage_badge_gist_username": "other"}
                             if coverage
                             else {}
                         ),
                     },
-                    id=f"python-uv-ty-{install_ty}-sign-{sign_artifacts}-key-{public_key}-coverage-{coverage}",
+                    id=f"python-uv-ty-{install_ty}-sign-{sign_artifacts}-coverage-{coverage}",
                 )
-                for install_ty, sign_artifacts, public_key, coverage in itertools.product(
-                    *([[False, True]] * 4)
-                )
+                for install_ty, sign_artifacts, coverage in itertools.product(*([[False, True]] * 3))
             ),
             pytest.param(
                 {
@@ -321,6 +320,9 @@ class TestProjectType:
         for marked_project_type in _PROJECT_TYPES:
             (_GetProjectTypeRoot(template_dir, marked_project_type) / f"marker_{marked_project_type}").touch()
 
+        # Replaces the project type's own hook, which would otherwise render to the same file
+        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py.jinja").unlink(missing_ok=True)
+
         (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py").write_text(
             textwrap.dedent(
                 """\
@@ -449,6 +451,56 @@ class TestPythonQuestions:
             assert "\ncoverage_badge_gist_username:" not in answers
         else:
             assert f"\ncoverage_badge_gist_username: {expected}\n" in answers
+
+
+# ----------------------------------------------------------------------
+class TestMinisignKey:
+    def test_Generated(self, tmp_path):
+        output_dir = _GeneratePython(tmp_path / "output")
+
+        assert (
+            (output_dir / "minisign_key.pub")
+            .read_text(encoding="utf-8")
+            .startswith("untrusted comment: minisign public key ")
+        )
+        assert (
+            (output_dir / "minisign_key.pri")
+            .read_text(encoding="utf-8")
+            .startswith("untrusted comment: minisign secret key\n")
+        )
+
+    @pytest.mark.parametrize("filename", _MINISIGN_KEY_FILENAMES)
+    def test_ExistingKeyPreserved(self, tmp_path, filename):
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        (output_dir / filename).write_text("existing", encoding="utf-8")
+
+        _GeneratePython(output_dir)
+
+        assert {
+            name: (output_dir / name).read_text(encoding="utf-8")
+            for name in _MINISIGN_KEY_FILENAMES
+            if (output_dir / name).exists()
+        } == {filename: "existing"}
+
+    def test_Update(self, tmp_path):
+        # Update resolves the commit recorded in the answers, so the template must be committed
+        template_dir = _CopyTemplate(tmp_path)
+        _GitCommit(template_dir)
+
+        output_dir = _GeneratePython(tmp_path / "output", template_dir=template_dir)
+
+        # As directed by the post generation instructions, the private key is moved out of the repository
+        (output_dir / "minisign_key.pri").unlink()
+        public_key = (output_dir / "minisign_key.pub").read_text(encoding="utf-8")
+
+        _GitCommit(output_dir)
+
+        copier.run_update(output_dir, vcs_ref="HEAD", defaults=True, overwrite=True, unsafe=True, quiet=True)
+
+        assert (output_dir / "minisign_key.pub").read_text(encoding="utf-8") == public_key
+        assert not (output_dir / "minisign_key.pri").exists()
+        assert _Git(output_dir, "status", "--porcelain") == ""
 
 
 # ----------------------------------------------------------------------
@@ -741,10 +793,48 @@ def _Generate(output_dir: Path, *, template_dir: Path = _REPO_ROOT, omit: str | 
     return output_dir
 
 
+def _GeneratePython(output_dir: Path, template_dir: Path = _REPO_ROOT) -> Path:
+    return _Generate(
+        output_dir,
+        template_dir=template_dir,
+        project_name="MyProject",
+        project_type="python-uv",
+        sign_artifacts=True,
+    )
+
+
+def _Git(repo_dir: Path, *args: str) -> str:
+    return subprocess.run(
+        # Template paths exceed MAX_PATH when copied beneath the Windows temp directory
+        [
+            "git",
+            "-c",
+            "core.longpaths=true",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            *args,
+        ],
+        cwd=repo_dir,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+def _GitCommit(repo_dir: Path) -> None:
+    _Git(repo_dir, "init")
+    _Git(repo_dir, "add", ".")
+    _Git(repo_dir, "commit", "-m", "Initial commit")
+
+
 def _ReadFiles(output_dir: Path) -> dict[str, str]:
-    # These answers vary by machine and by commit, and license copyrights vary by year
+    # These answers vary by machine and by commit, license copyrights vary by year, and keys are random
     return {
-        path.relative_to(output_dir).as_posix(): re.sub(
+        path.relative_to(output_dir).as_posix(): "<generated>"
+        if path.name in _MINISIGN_KEY_FILENAMES
+        else re.sub(
             r"^(Copyright(?: \([cC]\))?) \d{4} ",
             r"\1 <year> ",
             re.sub(

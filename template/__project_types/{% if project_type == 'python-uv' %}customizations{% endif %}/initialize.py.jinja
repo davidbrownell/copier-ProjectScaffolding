@@ -1,0 +1,39 @@
+import os
+import subprocess
+import sys
+
+from pathlib import Path
+
+from dbrownell_Common.Streams.DoneManager import DoneManager
+
+
+#  ----------------------------------------------------------------------
+with DoneManager.Create(sys.stdout, "\nInitializing project...") as dm:
+    # Limited to copy because update also runs this hook in temporary renders of the old and new template
+    # versions; a key generated there would differ from the project's key and be applied as a diff.
+    if (
+        {{ sign_artifacts }}
+        and os.environ["COPIER_OPERATION"] == "copy"
+        # The private key is checked too because the public key may not have been committed yet
+        and not Path("minisign_key.pub").exists()
+        and not Path("minisign_key.pri").exists()
+    ):
+        with dm.Nested("Creating minisign key pair...") as nested_dm:
+            result = subprocess.run(
+                [
+                    "uvx",
+                    "--with",
+                    "py-minisign",
+                    "python",
+                    "-c",
+                    "import minisign; from pathlib import Path; keypair = minisign.KeyPair.generate(); Path('minisign_key.pub').write_bytes(bytes(keypair.public_key)); Path('minisign_key.pri').write_bytes(bytes(keypair.secret_key))",
+                ],
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+
+            if result.returncode != 0:
+                nested_dm.WriteError(result.stdout)
+                sys.exit(result.returncode)
