@@ -36,7 +36,7 @@ The directory name has a condition so that copier only renders the selected type
 - Every question must have a `when` condition that checks `project_type`, for example `when: "{{ project_type == 'python-uv' }}"`.
 - Question names must be unique across all project types.
 
-Questions that are never shown but hold computed values use `when: False` (see `sign_artifacts_public_key` in [python-uv/copier.yml](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/copier.yml>)).
+Questions that are never shown but hold computed values use `when: False` (see `github_url` in [copier.yml](copier.yml)).
 
 ### Fragments
 
@@ -98,7 +98,7 @@ Generation runs in this order:
 
 Use `initialize.py` for work that must happen before fragments are applied, such as creating files that themselves use fragments. Use `cleanup.py` for work that needs the final content, such as moving files out of `__project_types` before it is deleted.
 
-Both hooks run again on `copier update`, so they must work when the destination already has content.
+Both hooks run again on `copier update`, so they must work when the destination already has content. During an update, copier also runs them in temporary renders of the old and new template versions and applies the difference between those renders to the project. A hook that creates files whose content differs on every run (such as keys) must check that the `COPIER_OPERATION` environment variable is `copy` (see [python-uv/initialize.py.jinja](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/initialize.py.jinja>)).
 
 ### Excluded Directories
 

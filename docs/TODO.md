@@ -12,6 +12,3 @@
 - `tests/ProjectScaffolding_sample_file.py`
 - `.gitignore.fragment`
 - `.pyproject.fragment`
-- `README.md` updates
-- `DEVELOPMENT.md` updates
-- `post_generation_instructions.html` updates
