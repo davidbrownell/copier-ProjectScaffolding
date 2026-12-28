@@ -12,7 +12,7 @@ template/__project_types/<project_type>/
 
 1. Add a `"<project_type> - <description>": <project_type>` entry to the `project_type` `choices` in [copier.yml](copier.yml). The key is the label displayed to the user; the value is the stored answer.
 2. Create `template/__project_types/<project_type>/copier.yml`. It is required, even if it is empty (see [none/copier.yml](template/__project_types/none/copier.yml)).
-3. Create the fragments directory `template/__project_types/<project_type>/{% if project_type == '<project_type>' %}fragments{% endif %}/`, and add a file for every fragment used by the template (see [Fragments](#fragments)).
+3. Create the fragments directory `template/__project_types/<project_type>/{% if project_type == '<project_type>' %}fragments{% endif %}/`, and add a file for every fragment listed in [Required Fragments](#required-fragments).
 4. Run `uv run pytest` and review the new snapshot. The tests in [tests/template_test.py](tests/template_test.py) find project types from the `__project_types` directory, so the new type is tested automatically.
 
 ## What Can Be Customized
@@ -52,11 +52,13 @@ Shared template files use fragments through a second rendering pass that runs af
 
 The fragments directory name has a condition so that copier only renders the selected type's fragments, which may use answers that other types do not define.
 
-Current fragments:
+#### Required Fragments
 
-| Fragment | Used in | Purpose |
+Every project type must define each of these fragments.
+
+| Fragment | Used in | Value |
 | --- | --- | --- |
-| `bug_report_environment` | `.github/ISSUE_TEMPLATE/bug_report.md` | Environment details requested in bug reports. |
+| `bug_report_environment` | `.github/ISSUE_TEMPLATE/bug_report.md` | Markdown list items appended to the "Environment" section, after the shared `- OS:` item. Each line has the form `- <Name>: [e.g. <example>]` and ends with a newline. Leave the file empty if the project type requests no additional environment details. |
 
 ### Hooks
 
