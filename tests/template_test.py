@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 
 from pathlib import Path
 
@@ -21,8 +22,14 @@ _REQUIRED_DATA = {
     "github_username": "jdoe",
 }
 
-# Derived from the template so that new project types are covered automatically
-_PROJECT_TYPES = sorted(path.name for path in (_REPO_ROOT / "template" / "__project_types").iterdir())
+_PROJECT_TYPES_ROOT = _REPO_ROOT / "template" / "__project_types"
+
+# Derived from the template so that new project types are covered automatically. Directories that do not
+# follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
+# collection.
+_PROJECT_TYPES = sorted(
+    match.group(1) for path in _PROJECT_TYPES_ROOT.iterdir() if (match := re.search(r"'([^']+)'", path.name))
+)
 
 # The template is generated from the working tree, which may contain uncommitted changes during development
 pytestmark = pytest.mark.filterwarnings("ignore::copier.errors.DirtyLocalWarning")
@@ -253,6 +260,56 @@ class TestProjectType:
 
         assert not output_dir.exists()
 
+    def test_DirectoryNames(self):
+        # A directory that does not render as `customizations` is not found during generation
+        assert sorted(_PROJECT_TYPES_ROOT.iterdir()) == sorted(
+            _GetProjectTypeRoot(_REPO_ROOT, project_type) for project_type in _PROJECT_TYPES
+        )
+
+    def test_OtherProjectTypesNotRendered(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+
+        # Every type renders to the same directory, so markers identify which types contributed content
+        for marked_project_type in _PROJECT_TYPES:
+            (_GetProjectTypeRoot(template_dir, marked_project_type) / f"marker_{marked_project_type}").touch()
+
+        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py").write_text(
+            textwrap.dedent(
+                """\
+                from pathlib import Path
+
+                Path("rendered_project_types.txt").write_text(
+                    " ".join(
+                        sorted(path.name for path in Path("__project_types").rglob("*") if path.name.startswith("marker_"))
+                    ),
+                    encoding="utf-8",
+                )
+                """
+            ),
+            encoding="utf-8",
+        )
+
+        output_dir = _Generate(
+            tmp_path / "output",
+            template_dir=template_dir,
+            project_name="MyProject",
+            project_type=project_type,
+        )
+
+        assert (output_dir / "rendered_project_types.txt").read_text(
+            encoding="utf-8"
+        ) == f"marker_{project_type}"
+
+    def test_MissingProjectTypeRoot(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        shutil.rmtree(_GetProjectTypeRoot(template_dir, project_type))
+
+        output_dir = tmp_path / "output"
+
+        assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
+            f"Exception: Project type root '{output_dir / '__project_types' / 'customizations'}' does not exist."
+        )
+
 
 # ----------------------------------------------------------------------
 class TestPythonQuestions:
@@ -356,12 +413,42 @@ class TestPopulateContent:
     def test_ExcludedDirectory(self, tmp_path, project_type):
         _AssertExcluded(tmp_path, ".git", project_type=project_type)
 
+    @pytest.mark.parametrize("generation_dir", ["__project_types/customizations", "__tools"])
+    def test_GenerationDirectoryRendered(self, tmp_path, project_type, generation_dir):
+        template_dir = _CopyTemplate(tmp_path)
+        project_type_root = _GetProjectTypeRoot(template_dir, project_type)
+
+        (_GetFragmentsRoot(template_dir, project_type) / "sample").write_text("content", encoding="utf-8")
+
+        template_generation_dir = (
+            project_type_root
+            if generation_dir == "__project_types/customizations"
+            else template_dir / "template" / generation_dir
+        )
+        (template_generation_dir / "sample.txt.jinja.jinja").write_text(
+            "{% raw %}{{{ sample }}}{% endraw %}", encoding="utf-8"
+        )
+
+        # Generation directories are deleted, so the rendered file must be moved out to be observed
+        (project_type_root / "cleanup.py").write_text(
+            f'import shutil\n\nshutil.copy("{generation_dir}/sample.txt", "sample.txt")\n', encoding="utf-8"
+        )
+
+        output_dir = _Generate(
+            tmp_path / "output",
+            template_dir=template_dir,
+            project_name="MyProject",
+            project_type=project_type,
+        )
+
+        assert (output_dir / "sample.txt").read_text(encoding="utf-8") == "content"
+
     def test_PythonExcludedDirectory(self, tmp_path):
         _AssertExcluded(tmp_path, ".venv", project_type="python-uv")
 
     def test_ProjectTypeExcludedDirectories(self, tmp_path, project_type):
         template_dir = _CopyTemplate(tmp_path)
-        (template_dir / "template" / "__project_types" / project_type / "excluded_directories").write_text(
+        (_GetProjectTypeRoot(template_dir, project_type) / "excluded_directories").write_text(
             "first\nsecond/nested\n", encoding="utf-8"
         )
 
@@ -370,12 +457,12 @@ class TestPopulateContent:
 
     def test_MissingFragmentsRoot(self, tmp_path, capfd, project_type):
         template_dir = _CopyTemplate(tmp_path)
-        shutil.rmtree(_FragmentsRoot(template_dir, project_type))
+        shutil.rmtree(_GetFragmentsRoot(template_dir, project_type))
 
         output_dir = tmp_path / "output"
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Fragments root '{output_dir / '__project_types' / project_type / 'fragments'}' does not exist."
+            f"Exception: Fragments root '{output_dir / '__project_types' / 'customizations' / 'fragments'}' does not exist."
         )
 
     def test_UndefinedFragment(self, tmp_path, capfd, project_type):
@@ -394,7 +481,7 @@ class TestPopulateContent:
         template_dir = _CopyTemplate(tmp_path / "actual")
         expected_template_dir = _CopyTemplate(tmp_path / "expected")
 
-        nested_filename = _FragmentsRoot(template_dir, project_type) / "nested" / "fragment"
+        nested_filename = _GetFragmentsRoot(template_dir, project_type) / "nested" / "fragment"
         nested_filename.parent.mkdir()
         nested_filename.write_text("content", encoding="utf-8")
 
@@ -499,14 +586,17 @@ def _CopyTemplate(tmp_path: Path) -> Path:
     return template_dir
 
 
-def _FragmentsRoot(template_dir: Path, project_type: str) -> Path:
+def _GetProjectTypeRoot(template_dir: Path, project_type: str) -> Path:
     return (
         template_dir
         / "template"
         / "__project_types"
-        / project_type
-        / f"{{% if project_type == '{project_type}' %}}fragments{{% endif %}}"
+        / f"{{% if project_type == '{project_type}' %}}customizations{{% endif %}}"
     )
+
+
+def _GetFragmentsRoot(template_dir: Path, project_type: str) -> Path:
+    return _GetProjectTypeRoot(template_dir, project_type) / "fragments"
 
 
 def _GenerateError(capfd, output_dir: Path, template_dir: Path, **data) -> str:
