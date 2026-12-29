@@ -107,7 +107,10 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -590,7 +593,10 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+  
+    ''',
     'CODE_OF_CONDUCT.md': '''
       # Contributor Code of Conduct
       
@@ -1050,7 +1056,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.12
   
@@ -1762,7 +1777,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -2425,7 +2449,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -3129,7 +3162,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -3839,7 +3881,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -4590,7 +4641,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -5256,7 +5316,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -5963,7 +6032,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
@@ -6676,7 +6754,16 @@
       Please provide any images, GIFs, or videos that show the effect of your changes (if applicable). A picture is worth a thousand words.
   
     ''',
-    '.gitignore': 'post_generation_instructions.html',
+    '.gitignore': '''
+      post_generation_instructions.html
+      .coverage
+      .DS_Store
+      .vscode
+      __pycache__
+      coverage.xml
+      minisign_key.pri
+  
+    ''',
     '.python-version': '''
       3.11
   
