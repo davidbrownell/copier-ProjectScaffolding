@@ -95,6 +95,7 @@ dependencies = [
     { name = "copier" },
     { name = "copier-templates-extensions" },
     { name = "dbrownell-common" },
+    { name = "tomlkit" },
     { name = "typer" },
 ]
 
@@ -115,6 +116,7 @@ requires-dist = [
     { name = "copier", specifier = ">=9.19.1" },
     { name = "copier-templates-extensions", specifier = ">=0.3.2" },
     { name = "dbrownell-common", specifier = ">=0.18.2" },
+    { name = "tomlkit", specifier = ">=0.15.3" },
     { name = "typer", specifier = ">=0.29.5" },
 ]
 
@@ -808,6 +810,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/4c/a9/515be2da46399aadc6d87b4564fa8060f0e81f37b1a89cc6dff85610d14d/syrupy-7.0.4.tar.gz", hash = "sha256:c800567e58860075a8b1da7743f5eb2f711edb3cf55895207cb897c3948b792a", size = 126385, upload-time = "2026-12-06T15:36:14.555Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl", hash = "sha256:c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af", size = 70301, upload-time = "2026-12-06T15:36:12.953Z" },
+]
+
+[[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
 
 [[package]]

@@ -10,4 +10,3 @@
 - `src/{{ python_package_name }}/ProjectScaffolding_sample_file.py`
 - `src/AutoGitSemVer.yaml`
 - `tests/ProjectScaffolding_sample_file.py`
-- `.pyproject.fragment`

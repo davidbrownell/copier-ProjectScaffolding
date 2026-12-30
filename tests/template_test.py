@@ -98,6 +98,8 @@ class TestGeneration:
                 },
                 id="python-uv-custom-package",
             ),
+            # python-uv projects also render the license in pyproject.toml
+            pytest.param({"project_type": "python-uv", "license": "MIT"}, id="python-uv-license-MIT"),
         ],
     )
     def test_Files(self, tmp_path, snapshot, data):
@@ -471,6 +473,92 @@ class TestPythonQuestions:
             assert "\ncoverage_badge_gist_username:" not in answers
         else:
             assert f"\ncoverage_badge_gist_username: {expected}\n" in answers
+
+
+# ----------------------------------------------------------------------
+class TestPyproject:
+    def test_ExistingContentPreserved(self, tmp_path, snapshot):
+        content = _GenerateWithPyproject(
+            tmp_path,
+            """\
+            [project]
+            name = "myproject"
+            # Describes name
+            version = "1.2.3"  # Preserved
+            requires-python = ">=3.11"
+
+            [tool.custom]
+            # Preserved
+            value = 1
+            """,
+        )
+
+        assert content == snapshot
+
+    def test_OutOfOrderTablesMerged(self, tmp_path, snapshot):
+        # tomlkit exposes tables split around another table as copies, so additions to them were once lost
+        content = _GenerateWithPyproject(
+            tmp_path,
+            """\
+            [tool.custom]
+            value = 1
+
+            [project]
+            name = "myproject"
+            version = "1.2.3"
+
+            [[tool.entries]]
+            name = "entry"
+
+            [tool.ruff]
+            line-length = 100
+            """,
+        )
+
+        assert content == snapshot
+
+    def test_TrailingCommentPreserved(self, tmp_path, snapshot):
+        template_dir = _CopyTemplate(tmp_path)
+        _ReplaceAdditions(
+            template_dir, "max-complexity = 15", "max-complexity = 15\n# Describes max-complexity"
+        )
+
+        assert _ReadPyproject(_GeneratePython(tmp_path / "output", template_dir=template_dir)) == snapshot
+
+    def test_LeadingCommentError(self, tmp_path, capfd):
+        template_dir = _CopyTemplate(tmp_path)
+        _ReplaceAdditions(template_dir, "[tool.ruff]\n", "[tool.ruff]\n# Leading\n")
+
+        capfd.readouterr()
+
+        with pytest.raises(copier.errors.TaskError):
+            _GeneratePython(tmp_path / "output", template_dir=template_dir)
+
+        # The project-type script reports errors through DoneManager on stdout rather than as a traceback
+        assert "ERROR: The comment '# Leading' must follow the item that it describes." in [
+            line.strip() for line in capfd.readouterr().out.splitlines()
+        ]
+
+    def test_UpdatePreservesEdits(self, tmp_path, snapshot):
+        # Both the edit (line-length) and the template change (max-complexity) are present
+        assert (
+            _UpdatePyproject(
+                tmp_path,
+                ("line-length = 110", "line-length = 120"),
+                ("max-complexity = 15", "max-complexity = 20"),
+            )
+            == snapshot
+        )
+
+    def test_UpdateConflict(self, tmp_path, snapshot):
+        assert (
+            _UpdatePyproject(
+                tmp_path,
+                ("line-length = 110", "line-length = 120"),
+                ("line-length = 110", "line-length = 130"),
+            )
+            == snapshot
+        )
 
 
 # ----------------------------------------------------------------------
@@ -896,6 +984,48 @@ def _GetProjectTypeRoot(template_dir: Path, project_type: str) -> Path:
         / "__project_types"
         / f"{{% if project_type == '{project_type}' %}}customizations{{% endif %}}"
     )
+
+
+def _ReadPyproject(output_dir: Path) -> str:
+    return _Normalize((output_dir / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def _GenerateWithPyproject(tmp_path: Path, content: str) -> str:
+    output_dir = tmp_path / "output"
+    output_dir.mkdir()
+    (output_dir / "pyproject.toml").write_text(textwrap.dedent(content), encoding="utf-8")
+
+    return _ReadPyproject(_GeneratePython(output_dir))
+
+
+def _ReplaceAdditions(template_dir: Path, old: str, new: str) -> None:
+    additions_filename = _GetProjectTypeRoot(template_dir, "python-uv") / "pyproject_additions.toml.jinja"
+    content = additions_filename.read_text(encoding="utf-8")
+
+    assert old in content
+    additions_filename.write_text(content.replace(old, new), encoding="utf-8")
+
+
+def _UpdatePyproject(tmp_path: Path, project_edit: tuple[str, str], template_edit: tuple[str, str]) -> str:
+    # Update resolves the commit recorded in the answers, so the template must be committed
+    template_dir = _CopyTemplate(tmp_path)
+    _GitCommit(template_dir)
+
+    output_dir = _GeneratePython(tmp_path / "output", template_dir=template_dir)
+
+    pyproject_filename = output_dir / "pyproject.toml"
+    pyproject_filename.write_text(
+        pyproject_filename.read_text(encoding="utf-8").replace(*project_edit),
+        encoding="utf-8",
+    )
+    _GitCommit(output_dir)
+
+    _ReplaceAdditions(template_dir, *template_edit)
+    _GitCommit(template_dir)
+
+    copier.run_update(output_dir, vcs_ref="HEAD", defaults=True, overwrite=True, unsafe=True, quiet=True)
+
+    return _ReadPyproject(output_dir)
 
 
 def _GetFragmentsRoot(template_dir: Path, project_type: str) -> Path:
