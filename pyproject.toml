@@ -8,6 +8,7 @@ dependencies = [
     "copier>=9.19.1",
     "copier-templates-extensions>=0.3.2",
     "dbrownell-common>=0.18.2",
+    "tomlkit>=0.15.3",
     "typer>=0.29.5",
 ]
 

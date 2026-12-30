@@ -1,10 +1,15 @@
 import os
+import re
 import subprocess
 import sys
 
 from pathlib import Path
 
+import tomlkit
+
 from dbrownell_Common.Streams.DoneManager import DoneManager
+from tomlkit.container import Container
+from tomlkit.items import AoT, Comment, Item, Key, Null, Table
 
 
 #  ----------------------------------------------------------------------
@@ -13,6 +18,7 @@ def Main() -> None:
         _VerifyUv(dm)
         _InitializeUvProject(dm)
         _AddDevDependencies(dm)
+        _AugmentPyproject(dm)
         _CreateMinisignKeyPair(dm)
 
 
@@ -96,6 +102,31 @@ def _AddDevDependencies(dm: DoneManager) -> None:
 
 
 #  ----------------------------------------------------------------------
+def _AugmentPyproject(dm: DoneManager) -> None:
+    with dm.Nested("Augmenting pyproject.toml...") as nested_dm:
+        pyproject_filename = Path("pyproject.toml")
+        additions_filename = Path(__file__).parent / "pyproject_additions.toml"
+
+        pyproject = tomlkit.parse(pyproject_filename.read_text(encoding="utf-8"))
+        additions = tomlkit.parse(additions_filename.read_text(encoding="utf-8"))
+
+        # Normalizing combines out-of-order tables (such as [tool.a], [project], [tool.b]), which tomlkit
+        # exposes as copies that the merge cannot update. Parsing again returns comments that normalizing
+        # attached to items to the positions where the merge replaces them.
+        _NormalizeTomlContainer(pyproject)
+        pyproject = tomlkit.parse(tomlkit.dumps(pyproject))
+
+        _MergeTomlContainer(pyproject, additions)
+        _NormalizeTomlContainer(pyproject)
+
+        pyproject_filename.write_text(tomlkit.dumps(pyproject).rstrip() + "\n", encoding="utf-8")
+
+        # The additions change values recorded in uv.lock (such as requires-python), which would otherwise
+        # be updated by the next uv command and appear as a change after copier update.
+        _Run(nested_dm, ["uv", "lock"])
+
+
+#  ----------------------------------------------------------------------
 def _CreateMinisignKeyPair(dm: DoneManager) -> None:
     # Limited to copy because update also runs this hook in temporary renders of the old and new template
     # versions; a key generated there would differ from the project's key and be applied as a diff.
@@ -119,6 +150,113 @@ def _CreateMinisignKeyPair(dm: DoneManager) -> None:
                 "import minisign; from pathlib import Path; keypair = minisign.KeyPair.generate(); Path('minisign_key.pub').write_bytes(bytes(keypair.public_key)); Path('minisign_key.pri').write_bytes(bytes(keypair.secret_key))",
             ],
         )
+
+
+#  ----------------------------------------------------------------------
+def _MergeTomlContainer(container: Container, additions: Container) -> None:
+    # Additions replace existing content rather than duplicating it so that merging can be repeated
+    previous_key: Key | None = None
+    pending_content = ""
+
+    for key, item in additions.body:
+        if key is None:
+            pending_content += item.as_string()
+            continue
+
+        _AttachComments(container, previous_key, pending_content)
+        pending_content = ""
+        previous_key = key
+
+        if isinstance(item, Table):
+            # New tables are merged into empty tables so that their content is processed as it is on update
+            if key not in container:
+                container[key] = tomlkit.table(is_super_table=item.is_super_table())
+
+            _MergeTomlContainer(container.item(key).value, item.value)
+            continue
+
+        container[key] = item
+
+    _AttachComments(container, previous_key, pending_content)
+
+
+#  ----------------------------------------------------------------------
+def _AttachComments(container: Container, key: Key | None, content: str) -> None:
+    if "#" not in content:
+        return
+
+    # Comments below an item describe it, so comments without an item above them would be lost
+    if key is None:
+        raise Exception(f"The comment '{content.strip().splitlines()[0]}' must follow the item that it describes.")
+
+    body = container.body
+    index = next(index for index, (body_key, _) in enumerate(body) if body_key == key) + 1
+
+    # Null rather than removal preserves the indexes that the container uses to find its items
+    while index < len(body) and body[index][0] is None:
+        body[index] = (None, Null())
+        index += 1
+
+    container.item(key).trivia.trail += content
+
+
+#  ----------------------------------------------------------------------
+def _NormalizeTomlContainer(container: Container) -> None:
+    leading_comments: list[Comment] = []
+    attributes: list[tuple[Key, Item]] = []
+    sections: list[tuple[Key, Item]] = []
+
+    for key, item in container.body:
+        if key is None:
+            # Comments below an attribute describe it (as in _MergeTomlContainer), so they move with it
+            if isinstance(item, Comment):
+                if attributes:
+                    attributes[-1][1].trivia.trail += item.as_string()
+                else:
+                    leading_comments.append(item)
+        elif isinstance(item, (AoT, Table)):
+            existing = next((section for section_key, section in sections if section_key == key), None)
+
+            # Out-of-order tables (such as [tool.a], [project], [tool.b]) are combined so they can be sorted
+            if isinstance(existing, Table) and isinstance(item, Table):
+                for child_key, child in item.value.body:
+                    existing.value.append(child_key, child)
+            else:
+                sections.append((key, item))
+        else:
+            attributes.append((key, item))
+
+    for key in {key for key, _ in attributes + sections}:
+        container.remove(key)
+
+    container.body.clear()
+
+    for comment in leading_comments:
+        container.append(None, comment)
+
+    for key, item in sorted(attributes, key=lambda entry: entry[0].key):
+        # Indents begin at the start of a line, while trails begin after the value
+        item.trivia.indent = _RemoveBlankLines("\n" + item.trivia.indent)[1:]
+        item.trivia.trail = _RemoveBlankLines(item.trivia.trail)
+
+        container.append(key, item)
+
+    for index, (key, item) in enumerate(sorted(sections, key=lambda entry: entry[0].key)):
+        container.append(key, item)
+
+        if isinstance(item, Table):
+            _NormalizeTomlContainer(item.value)
+
+            if not item.as_string().endswith("\n\n"):
+                item.add(tomlkit.nl())
+
+            # Set after append, which adds a newline to tables that are not preceded by whitespace
+            item.trivia.indent = "\n" if attributes and index == 0 else ""
+
+
+#  ----------------------------------------------------------------------
+def _RemoveBlankLines(content: str) -> str:
+    return re.sub(r"(?<=\n)[ \t]*\n", "", content)
 
 
 #  ----------------------------------------------------------------------

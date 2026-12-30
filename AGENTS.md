@@ -1,4 +1,4 @@
-<!-- python_development Version: 0.11.0 -->
+<!-- python_development Version: 0.12.0 -->
 
 # File Format
 Adhere to these principles when writing files.
@@ -38,7 +38,6 @@ Adhere to these conventions when writing python code.
 
 ## General
 - Run `python`-related tasks using `uv`; do not attempt to invoke `python` directly.
-- Private functionality (functions, classes, methods, etc.) must always be defined after public functionality, unless doing so results in errors.
 
 ## Naming
 Use these conventions when writing python code:
@@ -92,6 +91,14 @@ from dbrownell_Common import TextwrapEx
 
 from MyPackage import my_functionality
 ```
+
+## Code Organization
+Organize code in this order, unless doing so results in errors:
+
+1. Public types, classes, and/or attributes/variables
+2. Public functions and/or methods
+3. Private types, classes, and/or attributes/variables
+4. Private functions and/or methods
 
 ## Documentation
 Use these conventions when generating code comments or documentation.
