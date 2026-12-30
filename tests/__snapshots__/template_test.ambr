@@ -1567,7 +1567,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -1577,6 +1580,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -2173,6 +2180,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -3035,7 +3070,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -3045,6 +3083,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -3670,6 +3712,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -4536,7 +4606,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -4546,6 +4619,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -5087,6 +5164,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -5951,7 +6056,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -5961,6 +6069,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -6544,6 +6656,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -7407,7 +7547,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -7417,6 +7560,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -8004,6 +8151,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -8869,7 +9044,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -8879,6 +9057,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -9508,6 +9690,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -10372,7 +10582,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -10382,6 +10595,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -10932,6 +11149,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -11797,7 +12042,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -11807,6 +12055,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -12399,6 +12651,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -13263,7 +13543,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -13273,6 +13556,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -13869,6 +14156,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
@@ -14735,7 +15050,10 @@
       
         # ----------------------------------------------------------------------
         release:
-          needs: [postprocess_coverage, python_package, validate_python_package]
+          needs: [validate, postprocess_coverage, python_package, validate_python_package]
+      
+          # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+          if: ${{ always() }}
       
           name: Release
           runs-on: ubuntu-latest
@@ -14745,6 +15063,10 @@
             contents: write # To tag the repository and create the release
       
           steps:
+            - name: Upstream Jobs Succeeded?
+              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+              run: exit 1
+      
             - uses: actions/checkout@v6
       
             - name: Has Release Changes?
@@ -15383,6 +15705,34 @@
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN" target="_blank">https://github.com/jdoe/MyProject/settings/secrets/actions/PYPI_PUBLISH_TOKEN</a>.</li>
         <li>In the "Value" text box, paste the token generated in the previous step.</li>
         <li>Click the "Update secret" button.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="require_status_check">
+            <details open>
+              <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <ol>
+        <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
+        <li>
+          <p>Enter these values:</p>
+          <p>
+            <table>
+              <tr>
+                <th>Ruleset Name:</th>
+                <td><code>main</code></td>
+              </tr>
+              <tr>
+                <th>Enforcement status:</th>
+                <td><code>Active</code></td>
+              </tr>
+            </table>
+          </p>
+        </li>
+        <li>In the "Target branches" section, click the "Add target" dropdown button and select "Include default branch".</li>
+        <li>In the "Rules" section, select the "Require status checks to pass" checkbox.</li>
+        <li>Click the "Add checks" button, search for <code>Release</code>, and select <code>CI+CD Workflow / Release</code>.</li>
+        <li>Click the "Create" button.</li>
       </ol>
             </details>
           </li>
