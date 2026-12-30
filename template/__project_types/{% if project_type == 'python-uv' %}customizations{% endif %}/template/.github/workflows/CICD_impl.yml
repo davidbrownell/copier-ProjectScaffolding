@@ -244,7 +244,10 @@ jobs:
 
   # ----------------------------------------------------------------------
   release:
-    needs: [postprocess_coverage, python_package, validate_python_package]
+    needs: [validate, postprocess_coverage, python_package, validate_python_package]
+
+    # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+    if: ${{ always() }}
 
     name: Release
     runs-on: ubuntu-latest
@@ -254,6 +257,10 @@ jobs:
       contents: write # To tag the repository and create the release
 
     steps:
+      - name: Upstream Jobs Succeeded?
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: exit 1
+
       - uses: actions/checkout@v6
 
       - name: Has Release Changes?
