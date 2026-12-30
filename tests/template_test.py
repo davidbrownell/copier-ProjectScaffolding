@@ -117,7 +117,8 @@ class TestGeneration:
         # `_subdirectory` must restrict output to the template directory
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type=project_type)
 
-        for name in ["copier.yml", "scripts", "tests", "template", "extensions"]:
+        # python-uv projects create their own `tests` directory
+        for name in ["copier.yml", "scripts", "tests/template_test.py", "template", "extensions"]:
             assert not (output_dir / name).exists(), name
 
         # python-uv projects create their own pyproject.toml
@@ -418,11 +419,17 @@ class TestPythonQuestions:
             ("python_versions", "3.13, 3.14"),
             ("python_versions", "3.10,3.9 ,  3.11"),
             ("python_versions", "3.11, 3.12,"),
+            ("coverage_badge_gist_id", "4c10281ff1ABC26cafcb9a5f9a8a443e"),
+            ("coverage_badge_gist_username", "j-doe-1"),
         ],
     )
     def test_Valid(self, tmp_path, name, value):
         output_dir = _Generate(
-            tmp_path / "output", project_name="MyProject", project_type="python-uv", **{name: value}
+            tmp_path / "output",
+            project_name="MyProject",
+            project_type="python-uv",
+            # Enables coverage_badge_gist_username, which is only asked when a gist ID is provided
+            **{"coverage_badge_gist_id": "abc123", name: value},
         )
 
         assert f"\n{name}: {value}\n" in (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
@@ -440,13 +447,25 @@ class TestPythonQuestions:
             ("python_versions", "3.11.1"),
             ("python_versions", "3.11; 3.12"),
             ("python_versions", ",3.11"),
+            ("coverage_badge_gist_id", 'abc"123'),
+            ("coverage_badge_gist_id", "abc123\nfoo: bar"),
+            ("coverage_badge_gist_id", "xyz"),
+            ("coverage_badge_gist_username", "-jdoe"),
+            ("coverage_badge_gist_username", 'j"doe'),
+            ("coverage_badge_gist_username", "jdoe\n"),
         ],
     )
     def test_Invalid(self, tmp_path, name, value):
         output_dir = tmp_path / "output"
 
         with pytest.raises(ValueError, match=f"Validation error for question '{name}'"):
-            _Generate(output_dir, project_name="MyProject", project_type="python-uv", **{name: value})
+            _Generate(
+                output_dir,
+                project_name="MyProject",
+                project_type="python-uv",
+                # Enables coverage_badge_gist_username, which is only asked when a gist ID is provided
+                **{"coverage_badge_gist_id": "abc123", name: value},
+            )
 
         assert not output_dir.exists()
 
@@ -861,6 +880,52 @@ class TestPopulateContent:
 
 
 # ----------------------------------------------------------------------
+class TestTemplateFiles:
+    def test_Copied(self, tmp_path, project_type):
+        output_dir = _GenerateWithTemplateFiles(
+            tmp_path,
+            project_type,
+            {"foo.py": "foo\n", "dir1/dir2/bar.py.jinja": "{{ project_name }}\n"},
+        )
+
+        assert (output_dir / "foo.py").read_text(encoding="utf-8") == "foo\n"
+        assert (output_dir / "dir1" / "dir2" / "bar.py").read_text(encoding="utf-8") == "MyProject\n"
+
+    def test_FragmentsApplied(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        (_GetFragmentsRoot(template_dir, project_type) / "sample").write_text("content", encoding="utf-8")
+
+        output_dir = _GenerateWithTemplateFiles(
+            tmp_path,
+            project_type,
+            {"dir1/sample.txt.jinja.jinja": "{% raw %}{{{ sample }}}{% endraw %}"},
+            template_dir=template_dir,
+        )
+
+        assert (output_dir / "dir1" / "sample.txt").read_text(encoding="utf-8") == "content"
+
+    def test_ExistingFileOverwritten(self, tmp_path, project_type):
+        output_dir = _GenerateWithTemplateFiles(tmp_path, project_type, {"CODE_OF_CONDUCT.md": "replaced\n"})
+
+        assert (output_dir / "CODE_OF_CONDUCT.md").read_text(encoding="utf-8") == "replaced\n"
+
+    def test_AvailableToHook(self, tmp_path, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+
+        # Replaces the project type's own hook, which would otherwise render to the same file
+        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py.jinja").unlink(missing_ok=True)
+        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py").write_text(
+            'import shutil\n\nshutil.copy("foo.txt", "hook_output.txt")\n', encoding="utf-8"
+        )
+
+        output_dir = _GenerateWithTemplateFiles(
+            tmp_path, project_type, {"foo.txt": "foo\n"}, template_dir=template_dir
+        )
+
+        assert (output_dir / "hook_output.txt").read_text(encoding="utf-8") == "foo\n"
+
+
+# ----------------------------------------------------------------------
 # The page's script (check marks and copy buttons) runs only in a browser, which these tests do not drive;
 # the script's content is verified by the `test_Files` snapshots.
 class TestPostGenerationInstructions:
@@ -1043,7 +1108,10 @@ def test_RunScriptCopy(tmp_path, project_type):
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
-def _Generate(output_dir: Path, *, template_dir: Path = _REPO_ROOT, omit: str | None = None, **data) -> Path:
+# `template_dir` is positional-only so that unpacked answer dicts cannot bind to it
+def _Generate(
+    output_dir: Path, template_dir: Path = _REPO_ROOT, /, *, omit: str | None = None, **data
+) -> Path:
     data = {**_REQUIRED_DATA, **data}
     data.pop(omit, None)
 
@@ -1064,7 +1132,7 @@ def _Generate(output_dir: Path, *, template_dir: Path = _REPO_ROOT, omit: str | 
 def _GeneratePython(output_dir: Path, template_dir: Path = _REPO_ROOT) -> Path:
     return _Generate(
         output_dir,
-        template_dir=template_dir,
+        template_dir,
         project_name="MyProject",
         project_type="python-uv",
         sign_artifacts=True,
@@ -1223,19 +1291,19 @@ def _GenerateError(capfd, output_dir: Path, template_dir: Path, **data) -> str:
     capfd.readouterr()
 
     with pytest.raises(copier.errors.TaskError):
-        _Generate(output_dir, template_dir=template_dir, project_name="MyProject", **data)
+        _Generate(output_dir, template_dir, project_name="MyProject", **data)
 
     return capfd.readouterr().err.rstrip().splitlines()[-1]
 
 
-def _AssertExcluded(tmp_path: Path, name: str, **kwargs) -> None:
+def _AssertExcluded(tmp_path: Path, name: str, template_dir: Path = _REPO_ROOT, **kwargs) -> None:
     content = "{{{ undefined_fragment }}}"
 
     template_filename = tmp_path / "output" / name / "sample.txt.jinja"
     template_filename.parent.mkdir(parents=True)
     template_filename.write_text(content, encoding="utf-8")
 
-    _Generate(tmp_path / "output", project_name="MyProject", **kwargs)
+    _Generate(tmp_path / "output", template_dir, project_name="MyProject", **kwargs)
 
     assert template_filename.read_text(encoding="utf-8") == content
 
@@ -1258,9 +1326,21 @@ def _GetGeneratedStepFilename(output_dir: Path, filename: str) -> Path:
 
 
 def _GenerateWithTemplate(tmp_path: Path, template_dir: Path, project_type: str) -> Path:
-    return _Generate(
-        tmp_path / "output", template_dir=template_dir, project_name="MyProject", project_type=project_type
-    )
+    return _Generate(tmp_path / "output", template_dir, project_name="MyProject", project_type=project_type)
+
+
+def _GenerateWithTemplateFiles(
+    tmp_path: Path, project_type: str, files: dict[str, str], template_dir: Path | None = None
+) -> Path:
+    if template_dir is None:
+        template_dir = _CopyTemplate(tmp_path)
+
+    for relative_path, content in files.items():
+        filename = _GetProjectTypeRoot(template_dir, project_type) / "template" / relative_path
+        filename.parent.mkdir(parents=True, exist_ok=True)
+        filename.write_text(content, encoding="utf-8")
+
+    return _GenerateWithTemplate(tmp_path, template_dir, project_type)
 
 
 def _ReadStepIds(output_dir: Path) -> list[str]:

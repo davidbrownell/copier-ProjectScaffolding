@@ -45,12 +45,21 @@ coverage_badge_gist_id:
 
        :
   default: ""
+  # Restricted because the value is rendered within a quoted YAML string in the generated workflow
+  validator: |-
+    {% if coverage_badge_gist_id and not (coverage_badge_gist_id | regex_search('^[a-fA-F0-9]+(?!\n)$')) %}
+    Please enter a valid Gist ID.
+    {% endif %}
   when: "{{ project_type == 'python-uv' }}"
 
 coverage_badge_gist_username:
   type: str
   help: "Enter the Gist username associated with the Gist ID used to store dynamic code coverage information."
   default: "{{ github_username }}"
+  validator: |-
+    {% if not (coverage_badge_gist_username | regex_search('^[a-zA-Z0-9](-?[a-zA-Z0-9])*(?!\n)$')) %}
+    Please enter a valid GitHub username.
+    {% endif %}
   when: "{{ project_type == 'python-uv' and coverage_badge_gist_id }}"
 
 sign_artifacts:

@@ -25,6 +25,7 @@ The directory name has a condition so that copier only renders the selected type
 | [Questions](#questions) | `copier.yml` | Yes |
 | [Fragments](#fragments) | `fragments/` | Yes |
 | [Post generation steps](#post-generation-steps) | `post_generation_instructions/` | No |
+| [Template files](#template-files) | `template/` | No |
 | [Initialize hook](#hooks) | `initialize.py` | No |
 | [Cleanup hook](#hooks) | `cleanup.py` | No |
 | [Excluded directories](#excluded-directories) | `excluded_directories` | No |
@@ -83,6 +84,10 @@ content: |
 - A file may end in `.jinja`. Copier renders it with the answers and removes the suffix before the step is read.
 - `<name>` is the step's id, which is used to save its check mark. It must be unique across shared and project type steps. Renumbering a step keeps its check mark, but renaming it loses the check mark.
 
+### Template Files
+
+Files in `template/` are copied to the root of the generated project, keeping their relative paths and creating directories as needed. For example, `template/dir1/dir2/bar.py` is copied to `dir1/dir2/bar.py`. Copier renders these files like any other template file, and a file that ends in `.jinja.jinja` can use [fragments](#fragments). Existing files are overwritten.
+
 ### Hooks
 
 `initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja` files that copier renders with the answers. The working directory is the root of the generated project.
@@ -90,12 +95,13 @@ content: |
 Generation runs in this order:
 
 1. Copier asks questions and renders the template into the destination.
-2. The project type's `initialize.py` runs.
-3. Post generation steps are collected, and fragments are applied to `.jinja` files.
-4. The license is moved into place.
-5. The project type's `cleanup.py` runs.
-6. `__licenses`, `__post_generation_instructions`, `__project_types`, and `__tools` are deleted.
-7. A message that links to `post_generation_instructions.html` is displayed.
+2. The project type's `template/` content is copied into the destination.
+3. The project type's `initialize.py` runs.
+4. Post generation steps are collected, and fragments are applied to `.jinja` files.
+5. The license is moved into place.
+6. The project type's `cleanup.py` runs.
+7. `__licenses`, `__post_generation_instructions`, `__project_types`, and `__tools` are deleted.
+8. A message that links to `post_generation_instructions.html` is displayed.
 
 Use `initialize.py` for work that must happen before fragments are applied, such as creating files that themselves use fragments. Use `cleanup.py` for work that needs the final content, such as moving files out of `__project_types` before it is deleted.
 
