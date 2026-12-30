@@ -33,6 +33,12 @@ _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
 _GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
 
+_PYPROJECT_ADDITIONS = "pyproject_additions.toml.jinja"
+
+_PACKAGE_INIT_ADDITIONS = "init_additions.py.jinja"
+
+_PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
+
 # Derived from the template so that new project types are covered automatically. Directories that do not
 # follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
 # collection.
@@ -542,8 +548,10 @@ class TestPyproject:
     def test_UpdatePreservesEdits(self, tmp_path, snapshot):
         # Both the edit (line-length) and the template change (max-complexity) are present
         assert (
-            _UpdatePyproject(
+            _Update(
                 tmp_path,
+                "pyproject.toml",
+                _PYPROJECT_ADDITIONS,
                 ("line-length = 110", "line-length = 120"),
                 ("max-complexity = 15", "max-complexity = 20"),
             )
@@ -552,10 +560,162 @@ class TestPyproject:
 
     def test_UpdateConflict(self, tmp_path, snapshot):
         assert (
-            _UpdatePyproject(
+            _Update(
                 tmp_path,
+                "pyproject.toml",
+                _PYPROJECT_ADDITIONS,
                 ("line-length = 110", "line-length = 120"),
                 ("line-length = 110", "line-length = 130"),
+            )
+            == snapshot
+        )
+
+
+# ----------------------------------------------------------------------
+class TestPackageInit:
+    def test_ExistingContentPreserved(self, tmp_path, snapshot):
+        content = _GenerateWithPackageInit(
+            tmp_path,
+            """\
+            \"\"\"Preserved docstring.\"\"\"
+
+            import os
+            # Replaced
+            from importlib.metadata import version
+
+
+            # Replaced
+            __version__ = "existing"
+
+            # Preserved
+            def hello() -> str:
+                return os.sep
+            # Trailing
+            """,
+        )
+
+        assert content == snapshot
+
+    def test_Created(self, tmp_path):
+        assert _GenerateWithPackageInit(tmp_path, None) == textwrap.dedent(
+            """\
+            # noqa: CPY001, D104
+
+            from importlib.metadata import version
+
+
+            __version__ = version("myproject")
+            """
+        )
+
+    def test_CommentsWithoutStatementsRemainAtTop(self, tmp_path):
+        assert _GenerateWithPackageInit(tmp_path, "# License header\n") == textwrap.dedent(
+            """\
+            # noqa: CPY001, D104
+
+            # License header
+
+            from importlib.metadata import version
+
+
+            __version__ = version("myproject")
+            """
+        )
+
+    @pytest.mark.parametrize(
+        ("header", "expected_header"),
+        [
+            pytest.param(
+                '"""Docstring."""\n',
+                '"""Docstring."""\n\nfrom importlib.metadata import version\n',
+                id="docstring",
+            ),
+            pytest.param(
+                "import os\n",
+                "import os\nfrom importlib.metadata import version\n",
+                id="import",
+            ),
+        ],
+    )
+    def test_ImportsAfterHeader(self, tmp_path, header, expected_header):
+        assert _GenerateWithPackageInit(tmp_path, f"{header}def hello():\n    pass\n") == (
+            f"# noqa: CPY001, D104\n\n{expected_header}\n\ndef hello():\n    pass\n\n\n"
+            '__version__ = version("myproject")\n'
+        )
+
+    @pytest.mark.parametrize(
+        ("content", "expected"),
+        [
+            pytest.param(
+                "import os; import sys\n",
+                "# noqa: CPY001, D104\n\nimport os; import sys\nfrom importlib.metadata import version\n",
+                id="statements_on_one_line",
+            ),
+            pytest.param(
+                '# noqa: CPY001, D104\n"""Docstring."""\n',
+                '# noqa: CPY001, D104\n"""Docstring."""\n\nfrom importlib.metadata import version\n',
+                id="file_level_comment_attached",
+            ),
+            pytest.param(
+                "\ufeffimport os\n",
+                "# noqa: CPY001, D104\n\nimport os\nfrom importlib.metadata import version\n",
+                id="bom",
+            ),
+        ],
+    )
+    def test_Boundary(self, tmp_path, content, expected):
+        assert (
+            _GenerateWithPackageInit(tmp_path, content)
+            == f'{expected}\n\n__version__ = version("myproject")\n'
+        )
+
+    @pytest.mark.parametrize(
+        ("old", "new", "comment"),
+        [
+            pytest.param(
+                'version("{{ python_package_name }}")',
+                'version("{{ python_package_name }}")\n\n# Trailing\n',
+                "# Trailing",
+                id="trailing",
+            ),
+            pytest.param("__version__ =", "# Separated\n\n__version__ =", "# Separated", id="separated"),
+        ],
+    )
+    def test_UnattachedCommentError(self, tmp_path, capfd, old, new, comment):
+        template_dir = _CopyTemplate(tmp_path)
+        _ReplaceAdditions(template_dir, old, new, _PACKAGE_INIT_ADDITIONS)
+
+        capfd.readouterr()
+
+        with pytest.raises(copier.errors.TaskError):
+            _GeneratePython(tmp_path / "output", template_dir=template_dir)
+
+        assert (
+            f"ERROR: The comment '{comment}' must immediately precede the statement that it describes."
+            in [line.strip() for line in capfd.readouterr().out.splitlines()]
+        )
+
+    def test_UpdatePreservesEdits(self, tmp_path, snapshot):
+        # Both the edit (hello) and the template change (__version__) are present
+        assert (
+            _Update(
+                tmp_path,
+                _PACKAGE_INIT_FILENAME,
+                _PACKAGE_INIT_ADDITIONS,
+                ("Hello from", "Greetings from"),
+                ('version("{{ python_package_name }}")', 'version("{{ python_package_name }}-updated")'),
+            )
+            == snapshot
+        )
+
+    def test_UpdateConflict(self, tmp_path, snapshot):
+        assert (
+            _Update(
+                tmp_path,
+                _PACKAGE_INIT_FILENAME,
+                _PACKAGE_INIT_ADDITIONS,
+                ('__version__ = version("myproject")', '__version__ = "1.0.0"'),
+                ('version("{{ python_package_name }}")', 'version("{{ python_package_name }}-updated")'),
             )
             == snapshot
         )
@@ -998,34 +1158,61 @@ def _GenerateWithPyproject(tmp_path: Path, content: str) -> str:
     return _ReadPyproject(_GeneratePython(output_dir))
 
 
-def _ReplaceAdditions(template_dir: Path, old: str, new: str) -> None:
-    additions_filename = _GetProjectTypeRoot(template_dir, "python-uv") / "pyproject_additions.toml.jinja"
+def _GenerateWithPackageInit(tmp_path: Path, content: str | None) -> str:
+    # An existing pyproject.toml prevents uv init from creating the package
+    output_dir = tmp_path / "output"
+    init_filename = output_dir / _PACKAGE_INIT_FILENAME
+
+    init_filename.parent.mkdir(parents=True)
+
+    if content is not None:
+        init_filename.write_text(textwrap.dedent(content), encoding="utf-8")
+
+    (output_dir / "pyproject.toml").write_text(
+        '[project]\nname = "myproject"\nversion = "0.0.0"\nrequires-python = ">=3.11"\n', encoding="utf-8"
+    )
+
+    _GeneratePython(output_dir)
+
+    return init_filename.read_text(encoding="utf-8")
+
+
+def _ReplaceAdditions(
+    template_dir: Path, old: str, new: str, additions_name: str = _PYPROJECT_ADDITIONS
+) -> None:
+    additions_filename = _GetProjectTypeRoot(template_dir, "python-uv") / additions_name
     content = additions_filename.read_text(encoding="utf-8")
 
     assert old in content
     additions_filename.write_text(content.replace(old, new), encoding="utf-8")
 
 
-def _UpdatePyproject(tmp_path: Path, project_edit: tuple[str, str], template_edit: tuple[str, str]) -> str:
+def _Update(
+    tmp_path: Path,
+    filename: str,
+    additions_name: str,
+    project_edit: tuple[str, str],
+    template_edit: tuple[str, str],
+) -> str:
     # Update resolves the commit recorded in the answers, so the template must be committed
     template_dir = _CopyTemplate(tmp_path)
     _GitCommit(template_dir)
 
     output_dir = _GeneratePython(tmp_path / "output", template_dir=template_dir)
 
-    pyproject_filename = output_dir / "pyproject.toml"
-    pyproject_filename.write_text(
-        pyproject_filename.read_text(encoding="utf-8").replace(*project_edit),
+    project_filename = output_dir / filename
+    project_filename.write_text(
+        project_filename.read_text(encoding="utf-8").replace(*project_edit),
         encoding="utf-8",
     )
     _GitCommit(output_dir)
 
-    _ReplaceAdditions(template_dir, *template_edit)
+    _ReplaceAdditions(template_dir, *template_edit, additions_name)
     _GitCommit(template_dir)
 
     copier.run_update(output_dir, vcs_ref="HEAD", defaults=True, overwrite=True, unsafe=True, quiet=True)
 
-    return _ReadPyproject(output_dir)
+    return _Normalize(project_filename.read_text(encoding="utf-8"))
 
 
 def _GetFragmentsRoot(template_dir: Path, project_type: str) -> Path:
