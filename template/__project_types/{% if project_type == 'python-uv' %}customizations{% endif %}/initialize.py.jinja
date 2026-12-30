@@ -120,7 +120,7 @@ def _AddDevDependencies(dm: DoneManager) -> None:
 def _AugmentPyproject(dm: DoneManager) -> None:
     with dm.Nested("Augmenting pyproject.toml...") as nested_dm:
         pyproject_filename = Path("pyproject.toml")
-        additions_filename = Path(__file__).parent / "pyproject_additions.toml"
+        additions_filename = Path(__file__).parent / "additions" / "pyproject.toml"
 
         pyproject = tomlkit.parse(pyproject_filename.read_text(encoding="utf-8"))
         additions = tomlkit.parse(additions_filename.read_text(encoding="utf-8"))
@@ -144,7 +144,7 @@ def _AugmentPyproject(dm: DoneManager) -> None:
 #  ----------------------------------------------------------------------
 def _AugmentPackageInit(dm: DoneManager) -> None:
     with dm.Nested("Augmenting __init__.py..."):
-        additions_filename = Path(__file__).parent / "init_additions.py"
+        additions_filename = Path(__file__).parent / "additions" / "__init__.py"
 
         # uv init is skipped when pyproject.toml already exists, so the package may not exist. A BOM is
         # removed because ast.parse rejects it.

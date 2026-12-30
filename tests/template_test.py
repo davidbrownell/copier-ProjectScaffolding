@@ -33,9 +33,9 @@ _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
 _GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
 
-_PYPROJECT_ADDITIONS = "pyproject_additions.toml.jinja"
+_PYPROJECT_ADDITIONS = "additions/pyproject.toml.jinja"
 
-_PACKAGE_INIT_ADDITIONS = "init_additions.py.jinja"
+_PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja"
 
 _PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
 
