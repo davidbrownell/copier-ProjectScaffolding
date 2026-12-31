@@ -384,13 +384,31 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="resolve_development_todos">
             <details open>
               <summary><h2>Resolve <code>./DEVELOPMENT.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./DEVELOPMENT.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./DEVELOPMENT.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./DEVELOPMENT.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/all_development.md .
+      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -841,13 +859,31 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="resolve_development_todos">
             <details open>
               <summary><h2>Resolve <code>./DEVELOPMENT.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./DEVELOPMENT.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./DEVELOPMENT.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./DEVELOPMENT.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/all_development.md .
+      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -1999,7 +2035,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -2008,7 +2048,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/my_package/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -2113,6 +2163,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -3536,7 +3596,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -3545,7 +3609,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -3650,6 +3724,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -5027,7 +5111,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -5036,7 +5124,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -5108,6 +5206,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -6484,7 +6592,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -6493,7 +6605,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -6606,6 +6728,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -7992,7 +8124,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -8001,7 +8137,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -8106,6 +8252,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -9495,7 +9651,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -9504,7 +9664,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -9650,6 +9820,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -11034,7 +11214,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -11043,7 +11227,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -11115,6 +11309,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -12501,7 +12705,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -12510,7 +12718,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -12623,6 +12841,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -14019,7 +14247,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -14028,7 +14260,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -14133,6 +14375,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
@@ -15532,7 +15784,11 @@
           <li id="resolve_readme_todos">
             <details open>
               <summary><h2>Resolve <code>./README.md</code> TODO items</h2></summary>
-      <p>Resolve the <b>TODO</b> items in <code>./README.md</code>.</p>
+      <p>Replace the <b>TODO</b> items in <code>./README.md</code> with information specific to your repository.</p>
+      <ol>
+        <li>Open <code>./README.md</code> in a text editor.</li>
+        <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
+      </ol>
             </details>
           </li>
           <li id="update_pyproject">
@@ -15541,7 +15797,17 @@
       <p>Replace the generated information in <code>./pyproject.toml</code> with information specific to your repository.</p>
       <ol>
         <li>Open <code>./pyproject.toml</code> in a text editor.</li>
-        <li>Review the generated content and update it as necessary. <code>copier update</code> keeps these changes; a value that the template also changes is reported as a conflict.</li>
+        <li>Review the generated content and update it as necessary (for example, <code>project.description</code>).</li>
+      </ol>
+            </details>
+          </li>
+          <li id="remove_uv_init_content">
+            <details open>
+              <summary><h2>Remove <code>uv init</code> sample content</h2></summary>
+      <p>Remove the sample content that <a href="https://docs.astral.sh/uv" target="_blank">uv</a> added when initializing the project.</p>
+      <ol>
+        <li>Open <code>./src/myproject/__init__.py</code> in a text editor.</li>
+        <li>Delete the lines from <code># BEGIN: Generated by `uv init` and can be removed</code> through <code># END: Generated by `uv init`</code>, inclusive.</li>
       </ol>
             </details>
           </li>
@@ -15687,6 +15953,16 @@
       <p>Open a terminal window, navigate to your repository, and run the following command:</p>
       <pre>
         uv run pre-commit install
+      </pre>
+            </details>
+          </li>
+          <li id="add_agents_md">
+            <details open>
+              <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
+      <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
+      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+      <pre>
+        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
       </pre>
             </details>
           </li>
