@@ -8,136 +8,171 @@ from pathlib import Path
 import jinja2
 import yaml
 
-
-# ----------------------------------------------------------------------
-# |
-# |  Initialize
-# |
-# ----------------------------------------------------------------------
-output_root = Path(__file__).parent.parent
-
-project_type_root = output_root / "__project_types" / "customizations"
-if not project_type_root.is_dir():
-    raise Exception(f"Project type root '{project_type_root}' does not exist.")
-
-# Copied before the hook runs so that it can build on these files, and before fragments are applied so that
-# these files can use them. Existing files are overwritten, as copier does for the rest of the template.
-template_root = project_type_root / "template"
-if template_root.is_dir():
-    shutil.copytree(template_root, output_root, dirs_exist_ok=True)
-
-potential_filename = project_type_root / "initialize.py"
-if potential_filename.is_file():
-    sys.stdout.write(f"\nRunning '{potential_filename}'...\n\n")
-
-    spec = importlib.util.spec_from_file_location("project_type_initialize", potential_filename)
-    assert spec is not None and spec.loader is not None, potential_filename
-
-    spec.loader.exec_module(importlib.util.module_from_spec(spec))
-
-    sys.stdout.write("\n\n")
+from dbrownell_Common.Streams.DoneManager import DoneManager
 
 
-# ----------------------------------------------------------------------
-# |
-# |  Collect Post Generation Steps
-# |
-# ----------------------------------------------------------------------
-step_infos: list[tuple[int, str, Path]] = []
+#  ----------------------------------------------------------------------
+def Main() -> None:
+    with DoneManager.Create(sys.stdout, "\nGenerating content...", suffix="\n") as dm:
+        if not _PROJECT_TYPE_ROOT.is_dir():
+            raise Exception(f"Project type root '{_PROJECT_TYPE_ROOT}' does not exist.")
 
-for steps_root in [
-    output_root / "__post_generation_instructions",
-    project_type_root / "post_generation_instructions",
-]:
-    if not steps_root.is_dir():
-        continue
+        for function in [
+            _CopyProjectTypeTemplate,
+            _RunProjectTypeInitialize,
+            _PopulateContent,
+        ]:
+            function(dm)
+            if dm.result < 0:
+                break
 
-    for step_filename in steps_root.iterdir():
-        if not step_filename.is_file():
-            continue
+    # Warnings should not cause the copier process to fail
+    if dm.result < 0:
+        sys.exit(dm.result)
 
-        match = re.fullmatch(r"(?P<number>\d+)_(?P<id>.+)\.yaml", step_filename.name)
-        if match is None:
-            raise Exception(f"Post generation step '{step_filename}' must be named '<number>_<name>.yaml'.")
 
-        # The id excludes the number so that renumbering a step preserves its completion state
-        step_infos.append((int(match.group("number")), match.group("id"), step_filename))
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+_OUTPUT_ROOT = Path(__file__).parent.parent
+_PROJECT_TYPE_ROOT = _OUTPUT_ROOT / "__project_types" / "customizations"
 
-# Shared and project type steps are ordered together so that a project type can insert steps anywhere
-step_infos.sort(key=lambda step_info: step_info[:2])
 
-post_generation_steps: list[dict[str, str]] = []
-step_ids: set[str] = set()
+#  ----------------------------------------------------------------------
+def _CopyProjectTypeTemplate(dm: DoneManager) -> None:
+    template_root = _PROJECT_TYPE_ROOT / "template"
+    if not template_root.is_dir():
+        return
 
-for _, step_id, step_filename in step_infos:
-    if step_id in step_ids:
-        raise Exception(f"Post generation step '{step_filename}' has a name that is not unique.")
+    # Copied before the hook runs so that it can build on these files, and before fragments are applied so
+    # that these files can use them. Existing files are overwritten, as copier does for the rest of the
+    # template.
+    with dm.Nested("Copying project type template files..."):
+        shutil.copytree(template_root, _OUTPUT_ROOT, dirs_exist_ok=True)
 
-    step_ids.add(step_id)
 
-    try:
-        step = yaml.safe_load(step_filename.read_text())
+#  ----------------------------------------------------------------------
+def _RunProjectTypeInitialize(dm: DoneManager) -> None:
+    potential_filename = _PROJECT_TYPE_ROOT / "initialize.py"
+    if not potential_filename.is_file():
+        return
 
-        post_generation_steps.append(
-            {"id": step_id, "title": step["title"], "content": step["content"].rstrip()}
+    with dm.Nested(f"\nRunning '{{ project_type }}' customizations...", suffix="\n") as nested_dm:
+        spec = importlib.util.spec_from_file_location("project_type_initialize", potential_filename)
+        assert spec is not None and spec.loader is not None, potential_filename
+
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        # Receives this step's DoneManager so that the hook's errors and warnings are reflected in its result
+        module.Initialize(nested_dm)
+
+
+#  ----------------------------------------------------------------------
+def _CollectPostGenerationSteps(dm: DoneManager) -> list[dict[str, str]]:
+    with dm.Nested("Collecting post generation steps..."):
+        step_infos: list[tuple[int, str, Path]] = []
+
+        for steps_root in [
+            _OUTPUT_ROOT / "__post_generation_instructions",
+            _PROJECT_TYPE_ROOT / "post_generation_instructions",
+        ]:
+            if not steps_root.is_dir():
+                continue
+
+            for step_filename in steps_root.iterdir():
+                if not step_filename.is_file():
+                    continue
+
+                match = re.fullmatch(r"(?P<number>\d+)_(?P<id>.+)\.yaml", step_filename.name)
+                if match is None:
+                    raise Exception(f"Post generation step '{step_filename}' must be named '<number>_<name>.yaml'.")
+
+                # The id excludes the number so that renumbering a step preserves its completion state
+                step_infos.append((int(match.group("number")), match.group("id"), step_filename))
+
+        # Shared and project type steps are ordered together so that a project type can insert steps anywhere
+        step_infos.sort(key=lambda step_info: step_info[:2])
+
+        post_generation_steps: list[dict[str, str]] = []
+        step_ids: set[str] = set()
+
+        for _, step_id, step_filename in step_infos:
+            if step_id in step_ids:
+                raise Exception(f"Post generation step '{step_filename}' has a name that is not unique.")
+
+            step_ids.add(step_id)
+
+            try:
+                step = yaml.safe_load(step_filename.read_text())
+
+                post_generation_steps.append(
+                    {"id": step_id, "title": step["title"], "content": step["content"].rstrip()}
+                )
+            except Exception as ex:
+                raise Exception(f"Error processing post generation step '{step_filename}': {ex}") from ex
+
+        return post_generation_steps
+
+
+#  ----------------------------------------------------------------------
+def _PopulateContent(dm: DoneManager) -> None:
+    with dm.Nested("Populating content...") as nested_dm:
+        post_generation_steps = _CollectPostGenerationSteps(nested_dm)
+
+        fragments_root = _PROJECT_TYPE_ROOT / "fragments"
+        if not fragments_root.is_dir():
+            raise Exception(f"Fragments root '{fragments_root}' does not exist.")
+
+        fragments: dict[str, str] = {}
+
+        for fragment_filename in fragments_root.iterdir():
+            if not fragment_filename.is_file():
+                continue
+
+            fragments[fragment_filename.name] = fragment_filename.read_text().rstrip()
+
+        # Variable delimiters differ from copier's so that copier-rendered content can emit expressions that
+        # are only resolved here, once fragments are known.
+        environment = jinja2.Environment(
+            {% raw %}variable_start_string="{{{",
+            variable_end_string="}}}",{% endraw %}
+            keep_trailing_newline=True,
+            undefined=jinja2.StrictUndefined,
         )
-    except Exception as ex:
-        raise Exception(f"Error processing post generation step '{step_filename}': {ex}") from ex
+
+        excluded_names = [".git"]
+
+        # Project types list directories they create (such as .venv), one per line, so that those trees are
+        # not searched for templates.
+        excluded_directories_filename = _PROJECT_TYPE_ROOT / "excluded_directories"
+        if excluded_directories_filename.is_file():
+            excluded_names += excluded_directories_filename.read_text().split()
+
+        # Pruned rather than filtered so that large trees are never walked
+        excluded_roots = {_OUTPUT_ROOT / name for name in excluded_names}
+
+        for root, directories, filenames in _OUTPUT_ROOT.walk():
+            directories[:] = [directory for directory in directories if root / directory not in excluded_roots]
+
+            for filename in filenames:
+                if not filename.endswith(".jinja"):
+                    continue
+
+                template_filename = root / filename
+
+                try:
+                    template = environment.from_string(template_filename.read_text())
+
+                    template_filename.with_suffix("").write_text(
+                        template.render(**fragments, post_generation_steps=post_generation_steps)
+                    )
+                    template_filename.unlink()
+                except Exception as ex:
+                    raise Exception(f"Error processing template '{template_filename}': {ex}") from ex
 
 
-# ----------------------------------------------------------------------
-# |
-# |  Populate Content
-# |
-# ----------------------------------------------------------------------
-fragments_root = project_type_root / "fragments"
-if not fragments_root.is_dir():
-    raise Exception(f"Fragments root '{fragments_root}' does not exist.")
-
-fragments: dict[str, str] = {}
-
-for fragment_filename in fragments_root.iterdir():
-    if not fragment_filename.is_file():
-        continue
-
-    fragment_name = fragment_filename.name
-    fragment_content = fragment_filename.read_text()
-
-    fragments[fragment_name] = fragment_content.rstrip()
-
-# Variable delimiters differ from copier's so that copier-rendered content can emit expressions that are
-# only resolved here, once fragments are known.
-environment = jinja2.Environment(
-    {% raw %}variable_start_string="{{{",
-    variable_end_string="}}}",{% endraw %}
-    keep_trailing_newline=True,
-    undefined=jinja2.StrictUndefined,
-)
-
-excluded_names = [".git"]
-
-# Project types list directories they create (such as .venv), one per line, so that those trees are not
-# searched for templates.
-excluded_directories_filename = project_type_root / "excluded_directories"
-if excluded_directories_filename.is_file():
-    excluded_names += excluded_directories_filename.read_text().split()
-
-# Pruned rather than filtered so that large trees are never walked
-excluded_roots = {output_root / name for name in excluded_names}
-
-for root, directories, filenames in output_root.walk():
-    directories[:] = [directory for directory in directories if root / directory not in excluded_roots]
-
-    for filename in filenames:
-        if not filename.endswith(".jinja"):
-            continue
-
-        template_filename = root / filename
-
-        try:
-            template = environment.from_string(template_filename.read_text())
-
-            template_filename.with_suffix("").write_text(template.render(**fragments, post_generation_steps=post_generation_steps))
-            template_filename.unlink()
-        except Exception as ex:
-            raise Exception(f"Error processing template '{template_filename}': {ex}") from ex
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+Main()

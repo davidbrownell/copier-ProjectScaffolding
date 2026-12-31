@@ -2,7 +2,6 @@ import ast
 import os
 import re
 import subprocess
-import sys
 
 from pathlib import Path
 
@@ -14,14 +13,18 @@ from tomlkit.items import AoT, Comment, Item, Key, Null, Table
 
 
 #  ----------------------------------------------------------------------
-def Main() -> None:
-    with DoneManager.Create(sys.stdout, "\nInitializing project...") as dm:
-        _VerifyUv(dm)
-        _InitializeUvProject(dm)
-        _AddDevDependencies(dm)
-        _AugmentPyproject(dm)
-        _AugmentPackageInit(dm)
-        _CreateMinisignKeyPair(dm)
+def Initialize(dm: DoneManager) -> None:
+    for function in [
+        _VerifyUv,
+        _InitializeUvProject,
+        _AddDevDependencies,
+        _AugmentPyproject,
+        _AugmentPackageInit,
+        _CreateMinisignKeyPair,
+    ]:
+        function(dm)
+        if dm.result < 0:
+            return
 
 
 #  ----------------------------------------------------------------------
@@ -34,19 +37,22 @@ _PACKAGE_INIT_FILENAME = Path("src") / "{{ python_package_name | lower }}" / "__
 #  ----------------------------------------------------------------------
 def _VerifyUv(dm: DoneManager) -> None:
     with dm.Nested("Verifying that uv is up-to-date...") as nested_dm:
-        returncode, output = _Run(nested_dm, ["uv", "self", "update", "--dry-run"], exit_on_error=False)
+        return_code, output = _Run(
+            nested_dm,
+            ["uv", "self", "update", "--dry-run"],
+            report_errors=False,
+        )
 
         # uv installed by a package manager (pip, brew, setup-uv in CI, etc.) cannot self-update, so its
         # version cannot be checked here; updating it is the package manager's responsibility.
         if "Self-update is only available" in output:
             nested_dm.WriteWarning(output)
-        elif returncode != 0:
+        elif return_code != 0:
             nested_dm.WriteError(output)
-            sys.exit(returncode)
+            return
 
         if "Would update" in output:
             nested_dm.WriteError(f"{output}\nRun 'uv self update' and try again.\n")
-            sys.exit(1)
 
 
 #  ----------------------------------------------------------------------
@@ -82,6 +88,8 @@ def _InitializeUvProject(dm: DoneManager) -> None:
                 "GIT_CONFIG_VALUE_1": {{ author_email | tojson }},
             },
         )
+        if nested_dm.result < 0:
+            return
 
         # Delimited so that the sample code is easily identified and removed
         _PACKAGE_INIT_FILENAME.write_text(
@@ -425,7 +433,7 @@ def _Run(
     args: list[str],
     env: dict[str, str] | None = None,
     *,
-    exit_on_error: bool = True,
+    report_errors: bool = True,
 ) -> tuple[int, str]:
     result = subprocess.run(
         args,
@@ -436,14 +444,7 @@ def _Run(
         text=True,
     )
 
-    if exit_on_error and result.returncode != 0:
+    if report_errors and result.returncode != 0:
         dm.WriteError(result.stdout)
-        sys.exit(result.returncode)
 
     return result.returncode, result.stdout
-
-
-#  ----------------------------------------------------------------------
-#  ----------------------------------------------------------------------
-#  ----------------------------------------------------------------------
-Main()

@@ -4,61 +4,86 @@ import sys
 
 from pathlib import Path
 
-
-# ----------------------------------------------------------------------
-# |
-# |  Project-Specific Cleanup
-# |
-# ----------------------------------------------------------------------
-project_type_root = Path(__file__).parent.parent / "__project_types" / "customizations"
-if not project_type_root.is_dir():
-    raise Exception(f"Project type root '{project_type_root}' does not exist.")
-
-potential_filename = project_type_root / "cleanup.py"
-if potential_filename.is_file():
-    sys.stdout.write(f"\nRunning '{potential_filename}'...\n\n")
-
-    spec = importlib.util.spec_from_file_location("project_type_initialize", potential_filename)
-    assert spec is not None and spec.loader is not None, potential_filename
-
-    spec.loader.exec_module(importlib.util.module_from_spec(spec))
-
-    sys.stdout.write("\n\n")
+from dbrownell_Common.Streams.DoneManager import DoneManager
 
 
-# ----------------------------------------------------------------------
-# |
-# |  General Cleanup
-# |
-# ----------------------------------------------------------------------
-shutil.rmtree("__licenses")
-shutil.rmtree("__post_generation_instructions")
-shutil.rmtree("__project_types")
+#  ----------------------------------------------------------------------
+def Main() -> None:
+    with DoneManager.Create(sys.stdout, "\nCleaning up...", suffix="\n") as dm:
+        if not _PROJECT_TYPE_ROOT.is_dir():
+            raise Exception(f"Project type root '{_PROJECT_TYPE_ROOT}' does not exist.")
+
+        for function in [
+            _RunProjectTypeCleanup,
+            _RemoveGenerationDirectories,
+        ]:
+            function(dm)
+            if dm.result < 0:
+                break
+
+    # Warnings should not cause the copier process to fail
+    if dm.result < 0:
+        sys.exit(dm.result)
+
+    # Written after the DoneManager completes so that the message is not nested within its output
+    _WriteActionRequiredMessage()
 
 
-# ----------------------------------------------------------------------
-# |
-# |  Post Generation Instructions
-# |
-# ----------------------------------------------------------------------
-# Emphasized so that the message is not lost in copier's output.
-instructions_uri = Path("post_generation_instructions.html").resolve().as_uri()
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+_OUTPUT_ROOT = Path(__file__).parent.parent
+_PROJECT_TYPE_ROOT = _OUTPUT_ROOT / "__project_types" / "customizations"
 
-if sys.stdout.isatty():
-    highlight = "\033[1;33m"
-    reset = "\033[0m"
 
-    # OSC 8 hyperlink; terminals without support display the text only.
-    instructions_link = f"\033]8;;{instructions_uri}\033\\{instructions_uri}\033]8;;\033\\"
-else:
-    highlight = ""
-    reset = ""
-    instructions_link = instructions_uri
+#  ----------------------------------------------------------------------
+def _RunProjectTypeCleanup(dm: DoneManager) -> None:
+    potential_filename = _PROJECT_TYPE_ROOT / "cleanup.py"
+    if not potential_filename.is_file():
+        return
 
-banner = "=" * 80
+    with dm.Nested(f"\nRunning '{{ project_type }}' cleanup...", suffix="\n") as nested_dm:
+        spec = importlib.util.spec_from_file_location("project_type_cleanup", potential_filename)
+        assert spec is not None and spec.loader is not None, potential_filename
 
-sys.stdout.write(
-    f"""
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        # Receives this step's DoneManager so that the hook's errors and warnings are reflected in its result
+        module.Cleanup(nested_dm)
+
+
+#  ----------------------------------------------------------------------
+def _RemoveGenerationDirectories(dm: DoneManager) -> None:
+    with dm.Nested("Removing generation directories..."):
+        for directory_name in [
+            "__licenses",
+            "__post_generation_instructions",
+            "__project_types",
+        ]:
+            shutil.rmtree(_OUTPUT_ROOT / directory_name)
+
+
+#  ----------------------------------------------------------------------
+def _WriteActionRequiredMessage() -> None:
+    # Emphasized so that the message is not lost in copier's output.
+    instructions_uri = (_OUTPUT_ROOT / "post_generation_instructions.html").resolve().as_uri()
+
+    if sys.stdout.isatty():
+        highlight = "\033[1;33m"
+        reset = "\033[0m"
+
+        # OSC 8 hyperlink; terminals without support display the text only.
+        instructions_link = f"\033]8;;{instructions_uri}\033\\{instructions_uri}\033]8;;\033\\"
+    else:
+        highlight = ""
+        reset = ""
+        instructions_link = instructions_uri
+
+    banner = "=" * 80
+
+    sys.stdout.write(
+        f"""
 
 {highlight}{banner}
 {banner}
@@ -73,4 +98,10 @@ sys.stdout.write(
 
 
 """
-)
+    )
+
+
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+#  ----------------------------------------------------------------------
+Main()

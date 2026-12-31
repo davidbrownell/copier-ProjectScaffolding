@@ -39,6 +39,8 @@ _PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja"
 
 _PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
 
+_PYTHON_DATA = {"project_type": "python-uv", "sign_artifacts": True}
+
 # Derived from the template so that new project types are covered automatically. Directories that do not
 # follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
 # collection.
@@ -54,9 +56,8 @@ pytestmark = pytest.mark.filterwarnings("ignore::copier.errors.DirtyLocalWarning
 @pytest.fixture(autouse=True)
 def _DisableUvSync(monkeypatch) -> None:
     # Dependencies are still resolved and locked, but installing them in every generated project exhausts disk
-    # space. Copier runs tasks with plumbum's environment, which does not observe later changes to os.environ.
-    for env in [os.environ, local.env]:
-        monkeypatch.setitem(env, "UV_NO_SYNC", "1")
+    # space.
+    _SetTaskEnv(monkeypatch, "UV_NO_SYNC", "1")
 
 
 # ----------------------------------------------------------------------
@@ -196,7 +197,7 @@ class TestRequiredQuestions:
         output_dir = tmp_path / "output"
 
         with pytest.raises(ValueError, match=f'Question "{name}" is required'):
-            _Generate(output_dir, omit=name, project_name="MyProject")
+            _Generate(output_dir, _REPO_ROOT, name, project_name="MyProject")
 
         assert not output_dir.exists()
 
@@ -349,23 +350,21 @@ class TestProjectType:
         for marked_project_type in _PROJECT_TYPES:
             (_GetProjectTypeRoot(template_dir, marked_project_type) / f"marker_{marked_project_type}").touch()
 
-        # Replaces the project type's own hook, which would otherwise render to the same file
-        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py.jinja").unlink(missing_ok=True)
+        _WriteHook(
+            template_dir,
+            project_type,
+            "initialize.py",
+            """\
+            from pathlib import Path
 
-        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py").write_text(
-            textwrap.dedent(
-                """\
-                from pathlib import Path
-
+            def Initialize(dm):
                 Path("rendered_project_types.txt").write_text(
                     " ".join(
                         sorted(path.name for path in Path("__project_types").rglob("*") if path.name.startswith("marker_"))
                     ),
                     encoding="utf-8",
                 )
-                """
-            ),
-            encoding="utf-8",
+            """,
         )
 
         output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
@@ -374,6 +373,84 @@ class TestProjectType:
             encoding="utf-8"
         ) == f"marker_{project_type}"
 
+    def test_MissingInitialize(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(template_dir, project_type, "initialize.py", "")
+
+        assert _GenerateError(capfd, tmp_path / "output", template_dir, project_type=project_type) == (
+            "ERROR: module 'project_type_initialize' has no attribute 'Initialize'"
+        )
+
+    def test_InitializeError(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(
+            template_dir,
+            project_type,
+            "initialize.py",
+            'def Initialize(dm):\n    dm.WriteError("hook error")\n',
+        )
+
+        output = _GenerateErrorOutput(capfd, tmp_path / "output", template_dir, project_type=project_type)
+
+        assert _FindOutputLine(output, "ERROR: ") == "ERROR: hook error"
+        # An error reported without raising still stops the steps that follow the hook
+        assert "Populating content..." not in output
+
+    def test_InitializeWarning(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(
+            template_dir,
+            project_type,
+            "initialize.py",
+            'def Initialize(dm):\n    dm.WriteWarning("hook warning")\n',
+        )
+
+        capfd.readouterr()
+        output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
+
+        assert _FindOutputLine(capfd.readouterr().out, "WARNING: ") == "WARNING: hook warning"
+        # Content is still populated, as generation continues after a warning
+        assert (output_dir / "README.md").is_file()
+
+    def test_MissingCleanup(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(template_dir, project_type, "cleanup.py", "")
+
+        assert _GenerateError(capfd, tmp_path / "output", template_dir, project_type=project_type) == (
+            "ERROR: module 'project_type_cleanup' has no attribute 'Cleanup'"
+        )
+
+    def test_CleanupError(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(
+            template_dir, project_type, "cleanup.py", 'def Cleanup(dm):\n    dm.WriteError("hook error")\n'
+        )
+
+        output = _GenerateErrorOutput(capfd, tmp_path / "output", template_dir, project_type=project_type)
+
+        assert _FindOutputLine(output, "ERROR: ") == "ERROR: hook error"
+        assert "Removing generation directories..." not in output
+        assert "ACTION REQUIRED" not in output
+
+    def test_CleanupWarning(self, tmp_path, capfd, project_type):
+        template_dir = _CopyTemplate(tmp_path)
+        _WriteHook(
+            template_dir,
+            project_type,
+            "cleanup.py",
+            'def Cleanup(dm):\n    dm.WriteWarning("hook warning")\n',
+        )
+
+        capfd.readouterr()
+        output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
+        output = capfd.readouterr().out
+
+        # The project type's own Initialize hook may also warn (e.g. uv cannot self-update in CI)
+        assert "WARNING: hook warning" in (line.strip() for line in output.splitlines())
+        # Cleanup continues after a warning
+        assert not (output_dir / "__project_types").exists()
+        assert "ACTION REQUIRED" in output
+
     def test_MissingProjectTypeRoot(self, tmp_path, capfd, project_type):
         template_dir = _CopyTemplate(tmp_path)
         shutil.rmtree(_GetProjectTypeRoot(template_dir, project_type))
@@ -381,7 +458,7 @@ class TestProjectType:
         output_dir = tmp_path / "output"
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Project type root '{output_dir / '__project_types' / 'customizations'}' does not exist."
+            f"ERROR: Project type root '{output_dir / '__project_types' / 'customizations'}' does not exist."
         )
 
 
@@ -554,15 +631,9 @@ class TestPyproject:
         template_dir = _CopyTemplate(tmp_path)
         _ReplaceAdditions(template_dir, "[tool.ruff]\n", "[tool.ruff]\n# Leading\n")
 
-        capfd.readouterr()
-
-        with pytest.raises(copier.errors.TaskError):
-            _GeneratePython(tmp_path / "output", template_dir=template_dir)
-
-        # The project-type script reports errors through DoneManager on stdout rather than as a traceback
-        assert "ERROR: The comment '# Leading' must follow the item that it describes." in [
-            line.strip() for line in capfd.readouterr().out.splitlines()
-        ]
+        assert _GenerateError(capfd, tmp_path / "output", template_dir, **_PYTHON_DATA) == (
+            "ERROR: The comment '# Leading' must follow the item that it describes."
+        )
 
     def test_UpdatePreservesEdits(self, tmp_path, snapshot):
         # Both the edit (line-length) and the template change (max-complexity) are present
@@ -704,14 +775,8 @@ class TestPackageInit:
         template_dir = _CopyTemplate(tmp_path)
         _ReplaceAdditions(template_dir, old, new, _PACKAGE_INIT_ADDITIONS)
 
-        capfd.readouterr()
-
-        with pytest.raises(copier.errors.TaskError):
-            _GeneratePython(tmp_path / "output", template_dir=template_dir)
-
-        assert (
+        assert _GenerateError(capfd, tmp_path / "output", template_dir, **_PYTHON_DATA) == (
             f"ERROR: The comment '{comment}' must immediately precede the statement that it describes."
-            in [line.strip() for line in capfd.readouterr().out.splitlines()]
         )
 
     def test_UpdatePreservesEdits(self, tmp_path, snapshot):
@@ -791,6 +856,60 @@ class TestMinisignKey:
 
 
 # ----------------------------------------------------------------------
+class TestUvErrors:
+    def test_VerifyError(self, tmp_path, capfd, monkeypatch):
+        # An invalid setting causes every uv command to fail, starting with the version check
+        _SetTaskEnv(monkeypatch, "UV_CONCURRENT_DOWNLOADS", "invalid")
+
+        output = _GenerateErrorOutput(capfd, tmp_path / "output", _REPO_ROOT, **_PYTHON_DATA)
+
+        assert _FindOutputLine(output, "ERROR: ") == (
+            "ERROR: error: Failed to parse environment variable `UV_CONCURRENT_DOWNLOADS` with invalid value "
+            "`invalid`: invalid digit found in string"
+        )
+        assert "Initializing uv project..." not in output
+
+    def test_InitError(self, tmp_path, capfd):
+        output_dir = tmp_path / "output"
+
+        # uv init cannot replace a directory with the file it writes
+        (output_dir / ".python-version").mkdir(parents=True)
+
+        output = _GenerateErrorOutput(capfd, output_dir, _REPO_ROOT, **_PYTHON_DATA)
+
+        assert _FindOutputLine(output, "ERROR: ") == (
+            f"ERROR: error: Cannot atomically replace `{output_dir / '.python-version'}`: not a regular file"
+        )
+        # uv init writes the package before failing, so the delimiters would be added if processing continued
+        assert "# BEGIN: Generated by `uv init`" not in (output_dir / _PACKAGE_INIT_FILENAME).read_text(
+            encoding="utf-8"
+        )
+        assert "Adding dev dependencies..." not in output
+
+    def test_CommandError(self, tmp_path, capfd):
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        (output_dir / "pyproject.toml").write_text(
+            textwrap.dedent(
+                """\
+                [project]
+                name = "myproject"
+                version = "0.0.0"
+                requires-python = ">=3.11"
+                dependencies = ["missing @ file:///nonexistent"]
+                """
+            ),
+            encoding="utf-8",
+        )
+
+        output = _GenerateErrorOutput(capfd, output_dir, _REPO_ROOT, **_PYTHON_DATA)
+
+        # uv add writes its own progress before the error, so the line is not the one prefixed by ERROR
+        assert "error: Failed to add dependencies" in [line.strip() for line in output.splitlines()]
+        assert "Augmenting pyproject.toml..." not in output
+
+
+# ----------------------------------------------------------------------
 class TestPopulateContent:
     def test_ExcludedDirectory(self, tmp_path, project_type):
         _AssertExcluded(tmp_path, ".git", project_type=project_type)
@@ -812,8 +931,11 @@ class TestPopulateContent:
         )
 
         # Generation directories are deleted, so the rendered file must be moved out to be observed
-        (project_type_root / "cleanup.py").write_text(
-            f'import shutil\n\nshutil.copy("{generation_dir}/sample.txt", "sample.txt")\n', encoding="utf-8"
+        _WriteHook(
+            template_dir,
+            project_type,
+            "cleanup.py",
+            f'import shutil\n\ndef Cleanup(dm):\n    shutil.copy("{generation_dir}/sample.txt", "sample.txt")\n',
         )
 
         output_dir = _GenerateWithTemplate(tmp_path, template_dir, project_type)
@@ -839,7 +961,7 @@ class TestPopulateContent:
         output_dir = tmp_path / "output"
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Fragments root '{output_dir / '__project_types' / 'customizations' / 'fragments'}' does not exist."
+            f"ERROR: Fragments root '{output_dir / '__project_types' / 'customizations' / 'fragments'}' does not exist."
         )
 
     def test_UndefinedFragment(self, tmp_path, capfd, project_type):
@@ -851,7 +973,7 @@ class TestPopulateContent:
         output_dir = tmp_path / "output"
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Error processing template '{output_dir / 'undefined.txt.jinja'}': 'undefined_fragment' is undefined"
+            f"ERROR: Error processing template '{output_dir / 'undefined.txt.jinja'}': 'undefined_fragment' is undefined"
         )
 
     def test_FragmentDirectoryIgnored(self, tmp_path, project_type):
@@ -912,10 +1034,11 @@ class TestTemplateFiles:
     def test_AvailableToHook(self, tmp_path, project_type):
         template_dir = _CopyTemplate(tmp_path)
 
-        # Replaces the project type's own hook, which would otherwise render to the same file
-        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py.jinja").unlink(missing_ok=True)
-        (_GetProjectTypeRoot(template_dir, project_type) / "initialize.py").write_text(
-            'import shutil\n\nshutil.copy("foo.txt", "hook_output.txt")\n', encoding="utf-8"
+        _WriteHook(
+            template_dir,
+            project_type,
+            "initialize.py",
+            'import shutil\n\ndef Initialize(dm):\n    shutil.copy("foo.txt", "hook_output.txt")\n',
         )
 
         output_dir = _GenerateWithTemplateFiles(
@@ -1012,7 +1135,7 @@ class TestPostGenerationInstructions:
         step_filename = _GetGeneratedStepFilename(output_dir, filename)
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Post generation step '{step_filename}' {expected}"
+            f"ERROR: Post generation step '{step_filename}' {expected}"
         )
 
     def test_MissingTitle(self, tmp_path, capfd, project_type):
@@ -1023,7 +1146,7 @@ class TestPostGenerationInstructions:
         step_filename = _GetGeneratedStepFilename(output_dir, "0050_sample.yaml")
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"Exception: Error processing post generation step '{step_filename}': 'title'"
+            f"ERROR: Error processing post generation step '{step_filename}': 'title'"
         )
 
     def test_ActionRequiredMessage(self, tmp_path, capfd):
@@ -1108,10 +1231,8 @@ def test_RunScriptCopy(tmp_path, project_type):
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
 # ----------------------------------------------------------------------
-# `template_dir` is positional-only so that unpacked answer dicts cannot bind to it
-def _Generate(
-    output_dir: Path, template_dir: Path = _REPO_ROOT, /, *, omit: str | None = None, **data
-) -> Path:
+# `template_dir` and `omit` are positional-only so that unpacked answer dicts cannot bind to them
+def _Generate(output_dir: Path, template_dir: Path = _REPO_ROOT, omit: str | None = None, /, **data) -> Path:
     data = {**_REQUIRED_DATA, **data}
     data.pop(omit, None)
 
@@ -1130,13 +1251,7 @@ def _Generate(
 
 
 def _GeneratePython(output_dir: Path, template_dir: Path = _REPO_ROOT) -> Path:
-    return _Generate(
-        output_dir,
-        template_dir,
-        project_name="MyProject",
-        project_type="python-uv",
-        sign_artifacts=True,
-    )
+    return _Generate(output_dir, template_dir, project_name="MyProject", **_PYTHON_DATA)
 
 
 def _Git(repo_dir: Path, *args: str) -> str:
@@ -1288,12 +1403,35 @@ def _GetFragmentsRoot(template_dir: Path, project_type: str) -> Path:
 
 
 def _GenerateError(capfd, output_dir: Path, template_dir: Path, **data) -> str:
+    return _FindOutputLine(_GenerateErrorOutput(capfd, output_dir, template_dir, **data), "ERROR: ")
+
+
+def _GenerateErrorOutput(capfd, output_dir: Path, template_dir: Path, **data) -> str:
     capfd.readouterr()
 
     with pytest.raises(copier.errors.TaskError):
         _Generate(output_dir, template_dir, project_name="MyProject", **data)
 
-    return capfd.readouterr().err.rstrip().splitlines()[-1]
+    return capfd.readouterr().out
+
+
+def _FindOutputLine(output: str, prefix: str) -> str:
+    # The tools script reports errors and warnings through DoneManager on stdout rather than as a traceback
+    return next(line.strip() for line in output.splitlines() if line.strip().startswith(prefix))
+
+
+def _WriteHook(template_dir: Path, project_type: str, filename: str, content: str) -> None:
+    project_type_root = _GetProjectTypeRoot(template_dir, project_type)
+
+    # Replaces the project type's own hook, which would otherwise render to the same file
+    (project_type_root / f"{filename}.jinja").unlink(missing_ok=True)
+    (project_type_root / filename).write_text(textwrap.dedent(content), encoding="utf-8")
+
+
+def _SetTaskEnv(monkeypatch, name: str, value: str) -> None:
+    # Copier runs tasks with plumbum's environment, which does not observe later changes to os.environ
+    for env in [os.environ, local.env]:
+        monkeypatch.setitem(env, name, value)
 
 
 def _AssertExcluded(tmp_path: Path, name: str, template_dir: Path = _REPO_ROOT, **kwargs) -> None:
