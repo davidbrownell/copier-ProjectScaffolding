@@ -118,7 +118,6 @@ _subdirectory: template
 
 _tasks:
   - python __tools/initialize.py
-  - python __licenses/postprocess.py
   - python __tools/cleanup.py
   - python -c "import shutil; shutil.rmtree('__tools')"
 

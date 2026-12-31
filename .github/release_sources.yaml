@@ -2,3 +2,4 @@
 src:
   - "template/**"
   - "extensions/**"
+  - "copier.yml"
