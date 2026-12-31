@@ -1,6 +1,4 @@
 - `git init` if not running within a repo
-- Add files to python .gitignore: `build/`, `dist/`, `wheels/`, `.egg-info`
-- Remove line break in `README.md` (before "file `./minisign_key.pub`)
 
 - Update test repo and run CI
 
