@@ -34,7 +34,7 @@ class TestCopy:
         _VerifyExecuted(
             result,
             mock_run,
-            ["uv", "run", "copier", "copy", str(_REPO_ROOT), str(output_dir), "--trust"],
+            ["uv", "run", "copier", "copy", ".", str(output_dir), "--trust"],
         )
 
     def test_AdditionalArgs(self, mock_run, tmp_path):
@@ -50,7 +50,7 @@ class TestCopy:
                 "run",
                 "copier",
                 "copy",
-                str(_REPO_ROOT),
+                ".",
                 str(output_dir),
                 "--trust",
                 "--data",
@@ -142,6 +142,7 @@ def _VerifyExecuted(result: Result, mock_run: mock.MagicMock, expected_args: lis
 
     mock_run.assert_called_once_with(
         expected_args,
+        cwd=_REPO_ROOT,
         stderr=run.subprocess.STDOUT,
         stdout=mock.ANY,
         check=False,

@@ -48,7 +48,7 @@ def Copy(
 ) -> None:
     """Run copier copy."""
 
-    _Execute("copy", Path(__file__).parent.parent, output_directory, additional_args=additional_args)
+    _Execute("copy", ".", output_directory, additional_args=additional_args)
 
 
 # ----------------------------------------------------------------------
@@ -92,14 +92,24 @@ _AdditionalArgs = Annotated[
 
 
 # ----------------------------------------------------------------------
-def _Execute(command: str, *paths: Path, additional_args: list[str] | None) -> NoReturn:
-    args = ["uv", "run", "copier", command, *map(str, paths), "--trust", *(additional_args or [])]
+def _Execute(command: str, *paths: str | Path, additional_args: list[str] | None) -> NoReturn:
+    args = [
+        "uv",
+        "run",
+        "copier",
+        command,
+        # Path arguments are resolved because copier runs from the repository root; strings are passed verbatim.
+        *(str(path.resolve()) if isinstance(path, Path) else path for path in paths),
+        "--trust",
+        *(additional_args or []),
+    ]
 
     sys.stdout.write(f"Running: {shlex.join(args)}...\n\n")
 
     sys.exit(
         subprocess.run(  # noqa: S603
             args,
+            cwd=Path(__file__).parent.parent,
             stderr=subprocess.STDOUT,
             stdout=sys.stdout,
             check=False,
