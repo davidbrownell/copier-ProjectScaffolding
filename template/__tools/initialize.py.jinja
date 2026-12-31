@@ -20,6 +20,7 @@ def Main() -> None:
 
         for function in [
             _InitializeGitRepository,
+            _MoveLicense,
             _CopyProjectTypeTemplate,
             _RunProjectTypeInitialize,
             _PopulateContent,
@@ -60,6 +61,20 @@ def _InitializeGitRepository(dm: DoneManager) -> None:
 
         if result.returncode != 0:
             nested_dm.WriteError(result.stdout)
+
+
+#  ----------------------------------------------------------------------
+def _MoveLicense(dm: DoneManager) -> None:
+    with dm.Nested("Moving license..."):
+        dest_file = _OUTPUT_ROOT / "LICENSE"
+        if dest_file.is_file():
+            dest_file.unlink()
+
+        if "{{ license }}" != "None":  # noqa: PLR0133
+            source_file = _OUTPUT_ROOT / "__licenses" / "{{ license }}_LICENSE.txt"
+            assert source_file.is_file(), source_file
+
+            shutil.move(source_file, dest_file)
 
 
 #  ----------------------------------------------------------------------
