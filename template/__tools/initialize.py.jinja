@@ -47,6 +47,7 @@ def _InitializeGitRepository(dm: DoneManager) -> None:
     # repository still becomes its own repository. Not restricted to directories because worktrees and
     # submodules use a `.git` file that points to their repository.
     if (_OUTPUT_ROOT / ".git").exists():
+        dm.WriteInfo("The git repository already exists.\n")
         return
 
     with dm.Nested("Initializing git repository...") as nested_dm:
