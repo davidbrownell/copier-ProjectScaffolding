@@ -63,8 +63,9 @@ jobs:
 
         steps:
             - name: Validation Succeeded?
-              if: ${{ needs.validate.result != 'success' }}
-              run: exit 1
+              env:
+                  VALIDATION_FAILED: ${{ needs.validate.result != 'success' }}
+              run: '[[ "$VALIDATION_FAILED" == "false" ]]'
 
             - uses: actions/checkout@v6
               with:

@@ -429,7 +429,7 @@ class TestProjectType:
         output = _GenerateErrorOutput(capfd, tmp_path / "output", template_dir, project_type=project_type)
 
         assert _FindOutputLine(output, "ERROR: ") == "ERROR: hook error"
-        assert "Removing generation directories..." not in output
+        assert "Removing generated directories..." not in output
         assert "ACTION REQUIRED" not in output
 
     def test_CleanupWarning(self, tmp_path, capfd, project_type):
@@ -448,6 +448,7 @@ class TestProjectType:
         # The project type's own Initialize hook may also warn (e.g. uv cannot self-update in CI)
         assert "WARNING: hook warning" in (line.strip() for line in output.splitlines())
         # Cleanup continues after a warning
+        assert "Removing generated directories..." in output
         assert not (output_dir / "__project_types").exists()
         assert "ACTION REQUIRED" in output
 

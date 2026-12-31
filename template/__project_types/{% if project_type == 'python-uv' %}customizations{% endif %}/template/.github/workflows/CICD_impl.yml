@@ -244,7 +244,8 @@ jobs:
 
   # ----------------------------------------------------------------------
   release:
-    needs: [validate, postprocess_coverage, python_package, validate_python_package]
+    needs:
+      [validate, postprocess_coverage, python_package, validate_python_package]
 
     # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
     if: ${{ always() }}
@@ -258,8 +259,9 @@ jobs:
 
     steps:
       - name: Upstream Jobs Succeeded?
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
-        run: exit 1
+        env:
+          UPSTREAM_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: '[[ "$UPSTREAM_FAILED" == "false" ]]'
 
       - uses: actions/checkout@v6
 
