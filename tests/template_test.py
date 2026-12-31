@@ -934,7 +934,10 @@ class TestGitRepository:
         capfd.readouterr()
         _Generate(output_dir, project_name="MyProject")
 
-        assert "Initializing git repository..." not in capfd.readouterr().out
+        output = capfd.readouterr().out
+
+        assert _FindOutputLine(output, "INFO: ") == "INFO: The git repository already exists."
+        assert "Initializing git repository..." not in output
 
     def test_GitFile(self, tmp_path, capfd):
         git_dir = tmp_path / "other"
@@ -948,7 +951,10 @@ class TestGitRepository:
         capfd.readouterr()
         _Generate(output_dir, project_name="MyProject")
 
-        assert "Initializing git repository..." not in capfd.readouterr().out
+        output = capfd.readouterr().out
+
+        assert _FindOutputLine(output, "INFO: ") == "INFO: The git repository already exists."
+        assert "Initializing git repository..." not in output
 
     def test_Error(self, tmp_path, capfd):
         # Accepted by the `default_branch` validator but rejected by git

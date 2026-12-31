@@ -1,5 +1,3 @@
-- Update test repo and run CI
-
 - Add instruction to update __init__.py
 - The Resolve README step should be formatted similar to the Update ./pyproject.toml step
     * Check Resolve DEVELOPMENT step as well
