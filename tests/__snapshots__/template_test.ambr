@@ -1665,6 +1665,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -1900,8 +1904,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install My_Package` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
@@ -3170,6 +3173,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -3431,8 +3438,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
@@ -4708,6 +4714,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -6160,6 +6170,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -7653,6 +7667,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -7879,8 +7897,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
@@ -9152,6 +9169,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -9379,8 +9400,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
@@ -10692,6 +10712,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -12154,6 +12178,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -13657,6 +13685,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -13892,8 +13924,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
@@ -15166,6 +15197,10 @@
       __pycache__
       coverage.xml
       minisign_key.pri
+      build/
+      dist/
+      wheels/
+      *.egg-info/
   
     ''',
     '.pre-commit-config.yaml': '''
@@ -15402,8 +15437,7 @@
       | Via [pip](https://pip.pypa.io/en/stable/) | `pip install myproject` |
       
       ### Verifying Signed Artifacts
-      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the
-      file `./minisign_key.pub`.
+      Artifacts are signed and verified using [py-minisign](https://github.com/x13a/py-minisign) and the public key in the file `./minisign_key.pub`.
       
       To verify that an artifact is valid, visit [the latest release](https://github.com/jdoe/MyProject/releases/latest) and download the `.minisig` signature file that corresponds to the artifact, then run the following command, replacing `<artifact_filename>` with the name of the artifact to be verified:
       
