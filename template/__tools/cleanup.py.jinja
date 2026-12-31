@@ -15,7 +15,7 @@ def Main() -> None:
 
         for function in [
             _RunProjectTypeCleanup,
-            _RemoveGeneratedDirectories,
+            _RemoveTemporaryContent,
         ]:
             function(dm)
             if dm.result < 0:
@@ -54,8 +54,8 @@ def _RunProjectTypeCleanup(dm: DoneManager) -> None:
 
 
 #  ----------------------------------------------------------------------
-def _RemoveGeneratedDirectories(dm: DoneManager) -> None:
-    with dm.Nested("Removing generated directories..."):
+def _RemoveTemporaryContent(dm: DoneManager) -> None:
+    with dm.Nested("Removing temporary content..."):
         for directory_name in [
             "__licenses",
             "__post_generation_instructions",

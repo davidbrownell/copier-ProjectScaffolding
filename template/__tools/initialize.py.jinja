@@ -1,6 +1,7 @@
 import importlib.util
 import re
 import shutil
+import subprocess
 import sys
 
 from pathlib import Path
@@ -18,6 +19,7 @@ def Main() -> None:
             raise Exception(f"Project type root '{_PROJECT_TYPE_ROOT}' does not exist.")
 
         for function in [
+            _InitializeGitRepository,
             _CopyProjectTypeTemplate,
             _RunProjectTypeInitialize,
             _PopulateContent,
@@ -36,6 +38,28 @@ def Main() -> None:
 #  ----------------------------------------------------------------------
 _OUTPUT_ROOT = Path(__file__).parent.parent
 _PROJECT_TYPE_ROOT = _OUTPUT_ROOT / "__project_types" / "customizations"
+
+
+#  ----------------------------------------------------------------------
+def _InitializeGitRepository(dm: DoneManager) -> None:
+    # Checked at the output root rather than with `git rev-parse` so that output generated within another
+    # repository still becomes its own repository. Not restricted to directories because worktrees and
+    # submodules use a `.git` file that points to their repository.
+    if (_OUTPUT_ROOT / ".git").exists():
+        return
+
+    with dm.Nested("Initializing git repository...") as nested_dm:
+        result = subprocess.run(
+            ["git", "init", "--initial-branch", {{ default_branch | tojson }}],
+            cwd=_OUTPUT_ROOT,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+
+        if result.returncode != 0:
+            nested_dm.WriteError(result.stdout)
 
 
 #  ----------------------------------------------------------------------

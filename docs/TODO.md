@@ -1,5 +1,3 @@
-- `git init` if not running within a repo
-
 - Update test repo and run CI
 
 - Add instruction to update __init__.py
