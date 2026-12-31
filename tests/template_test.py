@@ -1139,6 +1139,7 @@ class TestPostGenerationInstructions:
 
         assert _ReadStepIds(_GenerateWithTemplate(tmp_path, template_dir, project_type)) == [
             "resolve_readme_todos",
+            "add_agents_md",
             "commit_files",
             "delete_instructions",
         ]

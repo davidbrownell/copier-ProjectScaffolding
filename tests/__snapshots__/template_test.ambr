@@ -405,10 +405,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/all_development.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -880,10 +876,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/all_development.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -2170,10 +2162,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -3731,10 +3719,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -5213,10 +5197,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -6735,10 +6715,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -8259,10 +8235,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -9827,10 +9799,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -11316,10 +11284,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -12848,10 +12812,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -14382,10 +14342,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
@@ -15960,10 +15916,6 @@
             <details open>
               <summary><h2>Add <code>./AGENTS.md</code></h2></summary>
       <p>Add an <code>./AGENTS.md</code> file that provides instructions to AI coding agents working in your repository.</p>
-      <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-      <pre>
-        uvx robotter render https://github.com/davidbrownell/dotfiles/blob/main/robotter/python_development.jinja2.md .
-      </pre>
             </details>
           </li>
           <li id="commit_files">
