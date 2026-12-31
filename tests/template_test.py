@@ -429,7 +429,7 @@ class TestProjectType:
         output = _GenerateErrorOutput(capfd, tmp_path / "output", template_dir, project_type=project_type)
 
         assert _FindOutputLine(output, "ERROR: ") == "ERROR: hook error"
-        assert "Removing generated directories..." not in output
+        assert "Removing temporary content..." not in output
         assert "ACTION REQUIRED" not in output
 
     def test_CleanupWarning(self, tmp_path, capfd, project_type):
@@ -448,7 +448,7 @@ class TestProjectType:
         # The project type's own Initialize hook may also warn (e.g. uv cannot self-update in CI)
         assert "WARNING: hook warning" in (line.strip() for line in output.splitlines())
         # Cleanup continues after a warning
-        assert "Removing generated directories..." in output
+        assert "Removing temporary content..." in output
         assert not (output_dir / "__project_types").exists()
         assert "ACTION REQUIRED" in output
 
@@ -911,6 +911,59 @@ class TestUvErrors:
 
 
 # ----------------------------------------------------------------------
+class TestGitRepository:
+    def test_Initialized(self, tmp_path, project_type):
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", project_type=project_type, default_branch="develop"
+        )
+
+        assert _Git(output_dir, "symbolic-ref", "--short", "HEAD") == "develop\n"
+
+    def test_InitializedWithinRepository(self, tmp_path):
+        _Git(tmp_path, "init")
+
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject")
+
+        assert Path(_Git(output_dir, "rev-parse", "--show-toplevel").strip()) == output_dir
+
+    def test_ExistingRepository(self, tmp_path, capfd):
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        _Git(output_dir, "init")
+
+        capfd.readouterr()
+        _Generate(output_dir, project_name="MyProject")
+
+        assert "Initializing git repository..." not in capfd.readouterr().out
+
+    def test_GitFile(self, tmp_path, capfd):
+        git_dir = tmp_path / "other"
+        git_dir.mkdir()
+        _Git(git_dir, "init")
+
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        (output_dir / ".git").write_text(f"gitdir: {git_dir / '.git'}\n", encoding="utf-8")
+
+        capfd.readouterr()
+        _Generate(output_dir, project_name="MyProject")
+
+        assert "Initializing git repository..." not in capfd.readouterr().out
+
+    def test_Error(self, tmp_path, capfd):
+        # Accepted by the `default_branch` validator but rejected by git
+        output = _GenerateErrorOutput(
+            capfd, tmp_path / "output", _REPO_ROOT, default_branch="invalid..branch"
+        )
+
+        assert (
+            _FindOutputLine(output, "ERROR: ")
+            == "ERROR: fatal: invalid initial branch name: 'invalid..branch'"
+        )
+        assert "Populating content..." not in output
+
+
+# ----------------------------------------------------------------------
 class TestPopulateContent:
     def test_ExcludedDirectory(self, tmp_path, project_type):
         _AssertExcluded(tmp_path, ".git", project_type=project_type)
@@ -1289,7 +1342,7 @@ def _ReadFiles(output_dir: Path) -> dict[str, str]:
         if path.name in _GENERATED_FILENAMES
         else _Normalize(path.read_text(encoding="utf-8"))
         for path in sorted(output_dir.rglob("*"))
-        if path.is_file()
+        if path.is_file() and ".git" not in path.relative_to(output_dir).parts
     }
 
 
