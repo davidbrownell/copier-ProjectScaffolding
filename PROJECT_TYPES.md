@@ -92,6 +92,8 @@ Files in `template/` are copied to the root of the generated project, keeping th
 
 `initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja` files that copier renders with the answers. The working directory is the root of the generated project.
 
+`initialize.py` must define `Initialize(dm: DoneManager) -> None` and `cleanup.py` must define `Cleanup(dm: DoneManager) -> None`; each is called with the [DoneManager](https://github.com/davidbrownell/dbrownell_Common) of the step that runs it. Write output through `dm` so that it is nested within the step and so that errors and warnings are reflected in the generation result.
+
 Generation runs in this order:
 
 1. Copier asks questions and renders the template into the destination.
