@@ -25,7 +25,7 @@ The directory name has a condition so that copier only renders the selected type
 | [Questions](#questions) | `copier.yml` | Yes |
 | [Fragments](#fragments) | `fragments/` | Yes |
 | [Post generation steps](#post-generation-steps) | `post_generation_instructions/` | No |
-| [Template files](#template-files) | `template/` | No |
+| [Template files](#template-files) | `templates/` | No |
 | [Initialize hook](#hooks) | `initialize.py` | No |
 | [Cleanup hook](#hooks) | `cleanup.py` | No |
 | [Excluded directories](#excluded-directories) | `excluded_directories` | No |
@@ -87,7 +87,7 @@ content: |
 
 ### Template Files
 
-Files in `template/` are copied to the root of the generated project, keeping their relative paths and creating directories as needed. For example, `template/dir1/dir2/bar.py` is copied to `dir1/dir2/bar.py`. Copier renders these files like any other template file, and a file that ends in `.jinja-p2.jinja-p1` can use [fragments](#fragments). Existing files are overwritten.
+Files in `templates/` are copied to the root of the generated project, keeping their relative paths and creating directories as needed. For example, `templates/dir1/dir2/bar.py` is copied to `dir1/dir2/bar.py`. Copier renders these files like any other template file, and a file that ends in `.jinja-p2.jinja-p1` can use [fragments](#fragments). Existing files are overwritten.
 
 ### Hooks
 
@@ -98,7 +98,7 @@ Files in `template/` are copied to the root of the generated project, keeping th
 Generation runs in this order:
 
 1. Copier asks questions and renders the template into the destination.
-2. The project type's `template/` content is copied into the destination.
+2. The project type's `templates/` content is copied into the destination.
 3. The project type's `initialize.py` runs.
 4. Post generation steps are collected, and fragments are applied to `.jinja-p2` files.
 5. The license is moved into place.
