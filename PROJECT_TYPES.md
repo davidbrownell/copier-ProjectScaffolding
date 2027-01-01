@@ -46,10 +46,11 @@ Fragments are named pieces of text that the selected project type inserts into s
 Shared template files use fragments through a second rendering pass that runs after copier finishes:
 
 - A file that should get fragments ends in `.jinja-p2.jinja-p1`. Copier renders it and removes `.jinja-p1`. [initialize.py](template/__tools/initialize.py.jinja-p1) then renders the result and removes `.jinja-p2`. Distinct suffixes keep both passes from rendering `.jinja` files that belong to the generated project.
-- The second pass uses `{{{ name }}}` as its delimiter so that it does not clash with copier's `{{ }}`. In a copier-rendered file, wrap the expression in `{% raw %}...{% endraw %}`. Example from [bug_report.md.jinja-p2.jinja-p1](template/.github/ISSUE_TEMPLATE/bug_report.md.jinja-p2.jinja-p1):
+- A fragment is available as the variable `frag_<name>`, where `<name>` is the fragment file name (without `.jinja-p1`). The prefix keeps fragment names from colliding with other variables in this pass, such as `post_generation_steps`.
+- The second pass uses `{{{ }}}` as its delimiter so that it does not clash with copier's `{{ }}`. In a copier-rendered file, wrap the expression in `{% raw %}...{% endraw %}`. Example from [bug_report.md.jinja-p2.jinja-p1](template/.github/ISSUE_TEMPLATE/bug_report.md.jinja-p2.jinja-p1):
 
   ```
-  {% raw %}{{{ bug_report_environment }}}{% endraw %}
+  {% raw %}{{{ frag_bug_report_environment }}}{% endraw %}
   ```
 
 - Undefined fragments cause an error. **Every project type must provide every fragment that the shared templates use**, even if it is empty (see [none/fragments/bug_report_environment](<template/__project_types/{% if project_type == 'none' %}customizations{% endif %}/fragments/bug_report_environment>)).

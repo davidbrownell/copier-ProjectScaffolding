@@ -170,7 +170,7 @@ def _PopulateContent(dm: DoneManager) -> None:
             if not fragment_filename.is_file():
                 continue
 
-            fragments[fragment_filename.name] = fragment_filename.read_text().rstrip()
+            fragments[f"frag_{fragment_filename.name}"] = fragment_filename.read_text().rstrip()
 
         # Variable delimiters differ from copier's so that copier-rendered content can emit expressions that
         # are only resolved here, once fragments are known.

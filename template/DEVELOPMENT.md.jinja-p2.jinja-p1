@@ -5,10 +5,10 @@
 | Step | Command Line | Additional Information |
 | --- | --- | --- |
 | 1. Clone the repository locally. | `git clone {{ github_url }}` | https://git-scm.com/docs/git-clone |
-{% raw %}{{{ development_enlistment_steps }}}{% endraw %}
+{% raw %}{{{ frag_development_enlistment_steps }}}{% endraw %}
 
 ## Development Activities
-{% raw %}{{{ development_activities }}}{% endraw %}
+{% raw %}{{{ frag_development_activities }}}{% endraw %}
 
 ## Contributing Changes
 Pull requests are preferred, since they are specific. For more about how to create a pull request, see https://help.github.com/articles/using-pull-requests/.
