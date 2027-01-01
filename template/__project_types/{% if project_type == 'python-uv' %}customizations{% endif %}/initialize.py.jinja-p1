@@ -128,10 +128,10 @@ def _AddDevDependencies(dm: DoneManager) -> None:
 def _AugmentPyproject(dm: DoneManager) -> None:
     with dm.Nested("Augmenting pyproject.toml...") as nested_dm:
         pyproject_filename = Path("pyproject.toml")
-        additions_filename = Path(__file__).parent / "additions" / "pyproject.toml"
+        augmentations_filename = Path(__file__).parent / "augmentations" / "pyproject.toml"
 
         pyproject = tomlkit.parse(pyproject_filename.read_text(encoding="utf-8"))
-        additions = tomlkit.parse(additions_filename.read_text(encoding="utf-8"))
+        augmentations = tomlkit.parse(augmentations_filename.read_text(encoding="utf-8"))
 
         # Normalizing combines out-of-order tables (such as [tool.a], [project], [tool.b]), which tomlkit
         # exposes as copies that the merge cannot update. Parsing again returns comments that normalizing
@@ -139,12 +139,12 @@ def _AugmentPyproject(dm: DoneManager) -> None:
         _NormalizeTomlContainer(pyproject)
         pyproject = tomlkit.parse(tomlkit.dumps(pyproject))
 
-        _MergeTomlContainer(pyproject, additions)
+        _MergeTomlContainer(pyproject, augmentations)
         _NormalizeTomlContainer(pyproject)
 
         pyproject_filename.write_text(tomlkit.dumps(pyproject).rstrip() + "\n", encoding="utf-8")
 
-        # The additions change values recorded in uv.lock (such as requires-python), which would otherwise
+        # The augmentations change values recorded in uv.lock (such as requires-python), which would otherwise
         # be updated by the next uv command and appear as a change after copier update.
         _Run(nested_dm, ["uv", "lock"])
 
@@ -152,12 +152,12 @@ def _AugmentPyproject(dm: DoneManager) -> None:
 #  ----------------------------------------------------------------------
 def _AugmentPackageInit(dm: DoneManager) -> None:
     with dm.Nested("Augmenting __init__.py..."):
-        additions_filename = Path(__file__).parent / "additions" / "__init__.py"
+        augmentations_filename = Path(__file__).parent / "augmentations" / "__init__.py"
 
         # uv init is skipped when pyproject.toml already exists, so the package may not exist. A BOM is
         # removed because ast.parse rejects it.
         content = _PACKAGE_INIT_FILENAME.read_text(encoding="utf-8-sig") if _PACKAGE_INIT_FILENAME.is_file() else ""
-        content = _MergePythonContent(content, additions_filename.read_text(encoding="utf-8"))
+        content = _MergePythonContent(content, augmentations_filename.read_text(encoding="utf-8"))
 
         _PACKAGE_INIT_FILENAME.parent.mkdir(parents=True, exist_ok=True)
         _PACKAGE_INIT_FILENAME.write_text(content, encoding="utf-8")
@@ -190,15 +190,15 @@ def _CreateMinisignKeyPair(dm: DoneManager) -> None:
 
 
 #  ----------------------------------------------------------------------
-def _MergePythonContent(content: str, additions_content: str) -> str:
+def _MergePythonContent(content: str, augmentations_content: str) -> str:
     statements, remainder = _SplitPythonStatements(content)
-    additions, additions_remainder = _SplitPythonStatements(additions_content)
+    augmentations, augmentations_remainder = _SplitPythonStatements(augmentations_content)
 
     # Comments separated from the first statement by a blank line apply to the file (such as linter
     # directives); other comments must describe the statement below them, or they would be lost.
-    file_level_comments = additions[0][1].lstrip("\n") if additions else ""
+    file_level_comments = augmentations[0][1].lstrip("\n") if augmentations else ""
 
-    for unattached_content in [*(leading for _, leading, _ in additions[1:]), additions_remainder]:
+    for unattached_content in [*(leading for _, leading, _ in augmentations[1:]), augmentations_remainder]:
         if "#" in unattached_content:
             comment = next(line.strip() for line in unattached_content.splitlines() if line.strip())
             raise Exception(f"The comment '{comment}' must immediately precede the statement that it describes.")
@@ -214,9 +214,9 @@ def _MergePythonContent(content: str, additions_content: str) -> str:
 
     new_imports = ""
 
-    # Additions replace existing statements rather than duplicating them so that merging can be repeated.
+    # Augmentations replace existing statements rather than duplicating them so that merging can be repeated.
     # Content separated from existing statements by a blank line is preserved so that it is not lost.
-    for nodes, _, body in additions:
+    for nodes, _, body in augmentations:
         index = indexes.get(_GetPythonStatementKey(nodes))
 
         if index is not None:
@@ -254,12 +254,12 @@ def _MergePythonContent(content: str, additions_content: str) -> str:
 
 
 #  ----------------------------------------------------------------------
-def _MergeTomlContainer(container: Container, additions: Container) -> None:
-    # Additions replace existing content rather than duplicating it so that merging can be repeated
+def _MergeTomlContainer(container: Container, augmentations: Container) -> None:
+    # Augmentations replace existing content rather than duplicating it so that merging can be repeated
     previous_key: Key | None = None
     pending_content = ""
 
-    for key, item in additions.body:
+    for key, item in augmentations.body:
         if key is None:
             pending_content += item.as_string()
             continue

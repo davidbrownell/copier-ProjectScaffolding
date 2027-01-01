@@ -21,7 +21,7 @@ def Main() -> None:
         for function in [
             _InitializeGitRepository,
             _MoveLicense,
-            _CopyProjectTypeTemplate,
+            _CopyProjectTypeTemplates,
             _RunProjectTypeInitialize,
             _PopulateContent,
         ]:
@@ -79,16 +79,16 @@ def _MoveLicense(dm: DoneManager) -> None:
 
 
 #  ----------------------------------------------------------------------
-def _CopyProjectTypeTemplate(dm: DoneManager) -> None:
-    template_root = _PROJECT_TYPE_ROOT / "template"
-    if not template_root.is_dir():
+def _CopyProjectTypeTemplates(dm: DoneManager) -> None:
+    templates_root = _PROJECT_TYPE_ROOT / "templates"
+    if not templates_root.is_dir():
         return
 
     # Copied before the hook runs so that it can build on these files, and before fragments are applied so
     # that these files can use them. Existing files are overwritten, as copier does for the rest of the
     # template.
     with dm.Nested("Copying project type template files..."):
-        shutil.copytree(template_root, _OUTPUT_ROOT, dirs_exist_ok=True)
+        shutil.copytree(templates_root, _OUTPUT_ROOT, dirs_exist_ok=True)
 
 
 #  ----------------------------------------------------------------------

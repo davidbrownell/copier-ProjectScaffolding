@@ -34,9 +34,9 @@ _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
 _GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
 
-_PYPROJECT_ADDITIONS = "additions/pyproject.toml.jinja-p1"
+_PYPROJECT_AUGMENTATIONS = "augmentations/pyproject.toml.jinja-p1"
 
-_PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja-p1"
+_PACKAGE_INIT_AUGMENTATIONS = "augmentations/__init__.py.jinja-p1"
 
 _PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
 
@@ -645,7 +645,7 @@ class TestPyproject:
 
     def test_TrailingCommentPreserved(self, tmp_path, snapshot):
         template_dir = _CopyTemplate(tmp_path)
-        _ReplaceAdditions(
+        _ReplaceAugmentations(
             template_dir, "max-complexity = 15", "max-complexity = 15\n# Describes max-complexity"
         )
 
@@ -653,7 +653,7 @@ class TestPyproject:
 
     def test_LeadingCommentError(self, tmp_path, capfd):
         template_dir = _CopyTemplate(tmp_path)
-        _ReplaceAdditions(template_dir, "[tool.ruff]\n", "[tool.ruff]\n# Leading\n")
+        _ReplaceAugmentations(template_dir, "[tool.ruff]\n", "[tool.ruff]\n# Leading\n")
 
         assert _GenerateError(capfd, tmp_path / "output", template_dir, **_PYTHON_DATA) == (
             "ERROR: The comment '# Leading' must follow the item that it describes."
@@ -665,7 +665,7 @@ class TestPyproject:
             _Update(
                 tmp_path,
                 "pyproject.toml",
-                _PYPROJECT_ADDITIONS,
+                _PYPROJECT_AUGMENTATIONS,
                 ("line-length = 110", "line-length = 120"),
                 ("max-complexity = 15", "max-complexity = 20"),
             )
@@ -677,7 +677,7 @@ class TestPyproject:
             _Update(
                 tmp_path,
                 "pyproject.toml",
-                _PYPROJECT_ADDITIONS,
+                _PYPROJECT_AUGMENTATIONS,
                 ("line-length = 110", "line-length = 120"),
                 ("line-length = 110", "line-length = 130"),
             )
@@ -797,7 +797,7 @@ class TestPackageInit:
     )
     def test_UnattachedCommentError(self, tmp_path, capfd, old, new, comment):
         template_dir = _CopyTemplate(tmp_path)
-        _ReplaceAdditions(template_dir, old, new, _PACKAGE_INIT_ADDITIONS)
+        _ReplaceAugmentations(template_dir, old, new, _PACKAGE_INIT_AUGMENTATIONS)
 
         assert _GenerateError(capfd, tmp_path / "output", template_dir, **_PYTHON_DATA) == (
             f"ERROR: The comment '{comment}' must immediately precede the statement that it describes."
@@ -809,7 +809,7 @@ class TestPackageInit:
             _Update(
                 tmp_path,
                 _PACKAGE_INIT_FILENAME,
-                _PACKAGE_INIT_ADDITIONS,
+                _PACKAGE_INIT_AUGMENTATIONS,
                 ("Hello from", "Greetings from"),
                 ('version("{{ python_package_name }}")', 'version("{{ python_package_name }}-updated")'),
             )
@@ -821,7 +821,7 @@ class TestPackageInit:
             _Update(
                 tmp_path,
                 _PACKAGE_INIT_FILENAME,
-                _PACKAGE_INIT_ADDITIONS,
+                _PACKAGE_INIT_AUGMENTATIONS,
                 ('__version__ = version("myproject")', '__version__ = "1.0.0"'),
                 ('version("{{ python_package_name }}")', 'version("{{ python_package_name }}-updated")'),
             )
@@ -1458,20 +1458,20 @@ def _GenerateWithPackageInit(tmp_path: Path, content: str | None) -> str:
     return init_filename.read_text(encoding="utf-8")
 
 
-def _ReplaceAdditions(
-    template_dir: Path, old: str, new: str, additions_name: str = _PYPROJECT_ADDITIONS
+def _ReplaceAugmentations(
+    template_dir: Path, old: str, new: str, augmentations_name: str = _PYPROJECT_AUGMENTATIONS
 ) -> None:
-    additions_filename = _GetProjectTypeRoot(template_dir, "python-uv") / additions_name
-    content = additions_filename.read_text(encoding="utf-8")
+    augmentations_filename = _GetProjectTypeRoot(template_dir, "python-uv") / augmentations_name
+    content = augmentations_filename.read_text(encoding="utf-8")
 
     assert old in content
-    additions_filename.write_text(content.replace(old, new), encoding="utf-8")
+    augmentations_filename.write_text(content.replace(old, new), encoding="utf-8")
 
 
 def _Update(
     tmp_path: Path,
     filename: str,
-    additions_name: str,
+    augmentations_name: str,
     project_edit: tuple[str, str],
     template_edit: tuple[str, str],
 ) -> str:
@@ -1488,7 +1488,7 @@ def _Update(
     )
     _GitCommit(output_dir)
 
-    _ReplaceAdditions(template_dir, *template_edit, additions_name)
+    _ReplaceAugmentations(template_dir, *template_edit, augmentations_name)
     _GitCommit(template_dir)
 
     copier.run_update(output_dir, vcs_ref="HEAD", defaults=True, overwrite=True, unsafe=True, quiet=True)
@@ -1572,7 +1572,7 @@ def _GenerateWithTemplateFiles(
         template_dir = _CopyTemplate(tmp_path)
 
     for relative_path, content in files.items():
-        filename = _GetProjectTypeRoot(template_dir, project_type) / "template" / relative_path
+        filename = _GetProjectTypeRoot(template_dir, project_type) / "templates" / relative_path
         filename.parent.mkdir(parents=True, exist_ok=True)
         filename.write_text(content, encoding="utf-8")
 
