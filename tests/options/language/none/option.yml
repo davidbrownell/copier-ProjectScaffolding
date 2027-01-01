@@ -1,0 +1,6 @@
+format: 1
+id: none
+label: None
+works_with:
+  scm: [alpha, beta]
+  forge: [hosted, none]

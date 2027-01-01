@@ -2,7 +2,7 @@
 
 | Status | Version | Requirements Version |
 |---|---|---|
-| Accepted | 0.2.0 | [0.9.0](REQUIREMENTS.md) |
+| Accepted | 0.3.0 | [0.9.0](REQUIREMENTS.md) |
 
 This document describes how the System meets its [requirements](REQUIREMENTS.md). It is written for Maintainers and Customization Authors. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
@@ -96,17 +96,17 @@ Every file under `files/`, including those in Shared Content, has the suffix `.j
 
 | Key | Applies to | Purpose |
 |---|---|---|
-| `format` | All | Version of this directory format. |
-| `id`, `label` | All | Recorded answer, and the text shown to the Developer. |
-| `works_with` | All | Ids of Options of the other two kinds that this Option can be used with. |
-| `files_when` | All | Conditions for files that are only sometimes needed. |
+| `format` | All | Version of this directory format, currently `1`. |
+| `id`, `label` | All | Recorded answer, and the text shown to the Developer. An id contains only lowercase letters, digits, and `-`, and starts with a letter. |
+| `works_with` | All | Ids of Options of the other two kinds that this Option can be used with, such as `{ scm: [git], forge: [none] }`. |
+| `files_when` | All | Conditions for files that are only sometimes needed: each path under `files/`, including `.jinja`, and the Options it requires, such as `{ src/AutoGitSemVer.yaml.jinja: { scm: [git] } }`. |
 | `markers` | SCM | Names that identify a repository, such as `.git`. |
 | `initialize` | SCM | Command that creates a repository, such as `["git", "init", "--initial-branch=main"]`. |
 | `validation`, `release` | Language | See [Validation and Release](#validation-and-release). |
 | `development_file` | Forge | Required. Path of the development instructions, such as `DEVELOPMENT.md`. |
 | `identity` | Forge | Facts a package registry needs to recognize the Forge's Release, such as the workflow path. |
 
-Manifests are checked against a schema when loaded. An error names the file and key.
+Manifests are checked against a schema when loaded. An error names the file and key. The kind is not a key, because the directory that contains the Option states it.
 
 ### Valid Combinations
 

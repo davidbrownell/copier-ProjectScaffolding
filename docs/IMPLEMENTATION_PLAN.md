@@ -2,7 +2,7 @@
 
 | Status | Architecture Version | Requirements Version |
 |---|---|---|
-| Accepted | [0.2.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
+| Accepted | [0.3.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
 
 This plan divides the [architecture](ARCHITECTURE.md) into 21 pull requests (PRs), plus small follow-up PRs that apply the template to this repository. It is written for Maintainers. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
@@ -19,7 +19,7 @@ This plan divides the [architecture](ARCHITECTURE.md) into 21 pull requests (PRs
 |---|---|---|---|---|---|
 | [1](#pr-1-amend-the-architecture) | Amend the architecture | - | S | 0 | Done |
 | [2](#pr-2-package-and-tests-for-each-change) | Package, and tests for each change | - | M | 0 | Done |
-| [3](#pr-3-option-manifests) | Option manifests | 1, 2 | M | 0 | - |
+| [3](#pr-3-option-manifests) | Option manifests | 1, 2 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/39) |
 | [4](#pr-4-composer) | Composer | 3 | M | 0 | - |
 | [5](#pr-5-first-generation) | First Generation | 4 | M | 1 | - |
 | [6](#pr-6-project-details-and-licenses) | Project details and licenses | 5 | M | 1 | - |
