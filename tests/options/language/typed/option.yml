@@ -1,0 +1,9 @@
+format: 1
+id: typed
+label: Typed
+works_with:
+  scm: [alpha, beta]
+  forge: [hosted, none]
+files_when:
+  src/version.txt.jinja:
+    scm: [alpha]
