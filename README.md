@@ -1,81 +1,41 @@
-**Project:**
-[![License](https://img.shields.io/github/license/davidbrownell/copier-ProjectScaffolding?color=dark-green)](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/LICENSE)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/y/davidbrownell/copier-ProjectScaffolding?color=dark-green)](https://github.com/davidbrownell/copier-ProjectScaffolding/commits/main/)
+# copier-ProjectScaffolding
 
-## Contents
-- [Overview](#overview)
-- [Installation](#installation)
-- [Development](#development)
-- [Additional Information](#additional-information)
-- [License](#license)
+Creates the initial files for a programming project, for a chosen source control system, forge (such as GitHub), and programming language, and explains the setup steps that remain.
 
-## Overview
-`copier-ProjectScaffolding` is a [copier](https://copier.readthedocs.io/) template that creates the files common to open source projects hosted on GitHub. Every generated project includes:
+**This project is under development.** Nothing has been published, and the command cannot create a project yet. The [implementation plan](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/docs/IMPLEMENTATION_PLAN.md) shows what is complete.
 
-- A `LICENSE` file (Apache-2.0, BSD-3-Clause-Clear, BSL-1.0, GPL-3.0-or-later, MIT, or none).
-- `README.md` and `DEVELOPMENT.md`.
-- Community files: `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `MAINTAINERS.md`, and `SECURITY.md`.
-- GitHub issue and pull request templates.
-- `.gitignore` and `.copier-answers.yml` (used by `copier update`).
-- `post_generation_instructions.html`, which lists the manual steps required to complete setup.
+## Documentation
 
-A project type adds questions and content for a specific kind of project:
-
-| Project Type | Description |
-| --- | --- |
-| `none` | Generic project without language-specific content. |
-| `python-uv` | Python package managed with [uv](https://github.com/astral-sh/uv). Adds `pyproject.toml`, `src` and `tests` directories, [pre-commit](https://pre-commit.com/) hooks, and GitHub workflows that validate, version, build, and publish the package to [PyPi](https://pypi.org/), with optional coverage badges and [minisign](https://jedisct1.github.io/minisign/) artifact signing. |
-
-See [PROJECT_TYPES.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/PROJECT_TYPES.md) for information on adding a project type.
-
-### How to use `copier-ProjectScaffolding`
-1. Enlist in the repository and install its dependencies (see [Installation](#installation) for prerequisites):
-
-    ```shell
-    git clone https://github.com/davidbrownell/copier-ProjectScaffolding
-    cd copier-ProjectScaffolding
-    uv sync
-    ```
-
-2. From the root of the repository, generate a project, replacing `<output_directory>` with the directory to create:
-
-    ```shell
-    uv run scripts/run.py copy <output_directory>
-    ```
-
-3. Answer the questions.
-4. Open `<output_directory>/post_generation_instructions.html` in a browser and complete the steps it lists.
-
-To apply changes from a newer version of the template to an existing project, pull the latest changes into the repository and run this command from its root:
-
-```shell
-uv run scripts/run.py update <project_directory>
-```
-
-`scripts/run.py` passes `--trust` to copier, which is required because the template runs tasks and loads Jinja extensions during generation. `recopy` is also available; run `uv run scripts/run.py --help` for more information.
-
-## Installation
-These dependencies are required:
-
-| Dependency | Installation |
-| --- | --- |
-| [uv](https://github.com/astral-sh/uv) | https://docs.astral.sh/uv/getting-started/installation/ |
-| [git](https://git-scm.com/) | https://git-scm.com/downloads |
+- [Requirements](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/docs/REQUIREMENTS.md)
+- [Architecture](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/docs/ARCHITECTURE.md)
+- [Implementation plan](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/docs/IMPLEMENTATION_PLAN.md)
 
 ## Development
-Please visit [Contributing](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/CONTRIBUTING.md) and [Development](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/DEVELOPMENT.md) for information on contributing to this project.
 
-## Additional Information
-Additional information can be found at these locations.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the root of the repository. uv downloads Python 3.15 if it is not installed.
 
-| Title | Document | Description |
-| --- | --- | --- |
-| Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
-| Contributing | [CONTRIBUTING.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
-| Development | [DEVELOPMENT.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
-| Governance | [GOVERNANCE.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
-| Maintainers | [MAINTAINERS.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
-| Security | [SECURITY.md](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+| Activity | Command |
+|---|---|
+| Install the dependencies | `uv sync` |
+| Run the command | `uv run copier-ProjectScaffolding --help` |
+| Format | `uv run ruff format` |
+| Lint | `uv run ruff check` |
+| Lint, and fix what can be fixed automatically | `uv run ruff check --fix` |
+| Check types | `uv run ty check` |
+| Test, with coverage | `uv run pytest` |
+| Build the package | `uv build` |
+| Show the version of the current commit | `uv run autogitsemver --no-metadata --quiet src` |
+| Add a dependency | `uv add <package>` |
+| Add a development dependency | `uv add --dev <package>` |
+
+Every change is checked on Linux, macOS, and Windows before it is accepted. These checks fail if a file is not formatted, if `uv.lock` does not match `pyproject.toml`, or if the tests cover less than 95% of the code.
+
+### Versions
+
+[AutoGitSemVer](https://github.com/davidbrownell/AutoGitSemVer) calculates the version from commits. When a change that affects the package is merged to `main` and passes every check, the commit is tagged `v<version>` automatically. Changes only to other files, such as `docs/` or `tests/`, do not create a tag.
+
+Each such commit increases the patch number. To increase the minor or major number instead, include `+minor` or `+major` in the commit message. The version in `pyproject.toml` is always `0.0.0`; do not edit it.
 
 ## License
-`copier-ProjectScaffolding` is licensed under the <a href="https://choosealicense.com/licenses/MIT/" target="_blank">MIT</a> license.
+
+[MIT](https://github.com/davidbrownell/copier-ProjectScaffolding/blob/main/LICENSE)

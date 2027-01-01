@@ -1,9 +1,0 @@
-title: Commit files
-content: |
-  <p>Commit the files in your repository.</p>
-  <p>Open a terminal window, navigate to your repository, and run the following commands:</p>
-  <pre>
-    git add --all
-    git commit -m "🎉 Initial commit"
-    git push
-  </pre>
