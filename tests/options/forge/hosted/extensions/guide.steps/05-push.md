@@ -1,0 +1,1 @@
+- hosted push [[= project_name =]]
