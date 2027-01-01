@@ -4,10 +4,10 @@ run-name: {% raw %}${{ github.run_number }} [${{ github.actor }}] on ${{ github.
 on:
   pull_request:
     branches:
-      - main
+      - "{{ default_branch }}"
   push:
     branches:
-      - main
+      - "{{ default_branch }}"
   schedule:
     - cron: '0 0 * * *' # Once a day at 12am UTC
   workflow_dispatch:
@@ -20,8 +20,8 @@ permissions: {}
 # | Event                        | Example Group Key                     | Cancel In Progress | Effect                                               |
 # |------------------------------|---------------------------------------|--------------------|------------------------------------------------------|
 # | pull_request                 | CI+CD-refs/pull/42/merge-pull_request | Yes                | Superseded PR runs are cancelled                     |
-# | push                         | CI+CD-refs/heads/main-push-<sha>      | No                 | Unique group per push; never queued or cancelled     |
-# | schedule / workflow_dispatch | CI+CD-refs/heads/main-schedule        | No                 | Serialized per ref; newer pending run replaces older |
+# | push                         | CI+CD-refs/heads/{{ default_branch }}-push-<sha>      | No                 | Unique group per push; never queued or cancelled     |
+# | schedule / workflow_dispatch | CI+CD-refs/heads/{{ default_branch }}-schedule        | No                 | Serialized per ref; newer pending run replaces older |
 #
 # Pushes are given unique groups because the release decision only examines the commits in its own
 # push; a cancelled pending push run would silently skip its release.

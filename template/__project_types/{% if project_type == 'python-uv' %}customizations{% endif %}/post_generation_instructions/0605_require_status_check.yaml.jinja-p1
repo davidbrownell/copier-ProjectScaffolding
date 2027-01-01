@@ -1,6 +1,6 @@
 title: Require the <code>GitHub</code> Actions workflow to pass before merging
 content: |
-  <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+  <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>{{ default_branch }}</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
   <ol>
     <li>Visit <a href="{{ github_url }}/settings/rules/new?target=branch" target="_blank">{{ github_url }}/settings/rules/new?target=branch</a>.</li>
     <li>
@@ -9,7 +9,7 @@ content: |
         <table>
           <tr>
             <th>Ruleset Name:</th>
-            <td><code>main</code></td>
+            <td><code>{{ default_branch }}</code></td>
           </tr>
           <tr>
             <th>Enforcement status:</th>
