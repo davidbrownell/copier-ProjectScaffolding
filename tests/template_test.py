@@ -14,6 +14,7 @@ from pathlib import Path
 
 import copier
 import pytest
+import yaml
 
 from plumbum import local
 
@@ -102,8 +103,9 @@ class TestGeneration:
                     "license": "None",
                     "python_package_name": "My_Package",
                     "python_versions": "3.13, 3.12",
+                    "default_branch": "release/v1.x",
                 },
-                id="python-uv-custom-package",
+                id="python-uv-custom-values",
             ),
             # python-uv projects also render the license in pyproject.toml
             pytest.param({"project_type": "python-uv", "license": "MIT"}, id="python-uv-license-MIT"),
@@ -576,6 +578,27 @@ class TestPythonQuestions:
             assert "\ncoverage_badge_gist_username:" not in answers
         else:
             assert f"\ncoverage_badge_gist_username: {expected}\n" in answers
+
+    # Valid branch names that YAML would otherwise load as a float or a bool
+    @pytest.mark.parametrize("default_branch", ["1.10", "true"])
+    def test_WorkflowBranchFilters(self, tmp_path, default_branch):
+        output_dir = _Generate(
+            tmp_path / "output",
+            project_name="MyProject",
+            project_type="python-uv",
+            default_branch=default_branch,
+        )
+
+        for filename in ["CICD.yml", "codeql.yml"]:
+            workflow = yaml.safe_load(
+                (output_dir / ".github" / "workflows" / filename).read_text(encoding="utf-8")
+            )
+
+            # PyYAML implements YAML 1.1, which loads the `on` key as a bool
+            triggers = workflow[True]
+
+            assert triggers["push"]["branches"] == [default_branch], filename
+            assert triggers["pull_request"]["branches"] == [default_branch], filename
 
 
 # ----------------------------------------------------------------------

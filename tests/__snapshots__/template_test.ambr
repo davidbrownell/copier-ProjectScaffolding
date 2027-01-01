@@ -970,7 +970,7 @@
     ''',
   })
 # ---
-# name: TestGeneration.test_Files[python-uv-custom-package]
+# name: TestGeneration.test_Files[python-uv-custom-values]
   dict({
     '.copier-answers.yml': '''
       # Changes here will be overwritten by Copier; DO NOT MODIFY THIS FILE DIRECTLY!
@@ -986,7 +986,7 @@
       author_email: jane@example.com
       author_name: Jane Doe
       coverage_badge_gist_id: ''
-      default_branch: main
+      default_branch: release/v1.x
       github_host: https://github.com
       github_repo_name: MyProject
       github_username: jdoe
@@ -1298,10 +1298,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "release/v1.x"
         push:
           branches:
-            - main
+            - "release/v1.x"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -1314,8 +1314,8 @@
       # | Event                        | Example Group Key                     | Cancel In Progress | Effect                                               |
       # |------------------------------|---------------------------------------|--------------------|------------------------------------------------------|
       # | pull_request                 | CI+CD-refs/pull/42/merge-pull_request | Yes                | Superseded PR runs are cancelled                     |
-      # | push                         | CI+CD-refs/heads/main-push-<sha>      | No                 | Unique group per push; never queued or cancelled     |
-      # | schedule / workflow_dispatch | CI+CD-refs/heads/main-schedule        | No                 | Serialized per ref; newer pending run replaces older |
+      # | push                         | CI+CD-refs/heads/release/v1.x-push-<sha>      | No                 | Unique group per push; never queued or cancelled     |
+      # | schedule / workflow_dispatch | CI+CD-refs/heads/release/v1.x-schedule        | No                 | Serialized per ref; newer pending run replaces older |
       #
       # Pushes are given unique groups because the release decision only examines the commits in its own
       # push; a cancelled pending push run would silently skip its release.
@@ -1623,7 +1623,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -1641,9 +1641,9 @@
       
       on:
         push:
-          branches: ["main"]
+          branches: ["release/v1.x"]
         pull_request:
-          branches: ["main"]
+          branches: ["release/v1.x"]
         schedule:
           - cron: "0 0 * * *"
         workflow_dispatch:
@@ -1847,7 +1847,7 @@
       ## Contributing Changes
       Pull requests are preferred, since they are specific. For more about how to create a pull request, see https://help.github.com/articles/using-pull-requests/.
       
-      We recommend creating different branches for different (logical) changes, and creating a pull request into the `main` branch when you're done. For more information on creating branches, please see https://help.github.com/articles/creating-and-deleting-branches-within-your-repository/.
+      We recommend creating different branches for different (logical) changes, and creating a pull request into the `release/v1.x` branch when you're done. For more information on creating branches, please see https://help.github.com/articles/creating-and-deleting-branches-within-your-repository/.
   
     ''',
     'GOVERNANCE.md': '''
@@ -1898,7 +1898,7 @@
     ''',
     'README.md': '''
       **Project:**
-      [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/main/)
+      [![GitHub commit activity](https://img.shields.io/github/commit-activity/y/jdoe/MyProject?color=dark-green)](https://github.com/jdoe/MyProject/commits/release/v1.x/)
       
       **Package:**
       [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/My_Package?color=dark-green)](https://pypi.org/project/My_Package/)
@@ -1941,19 +1941,19 @@
       ```
       
       ## Development
-      Please visit [Contributing](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) for information on contributing to this project.
+      Please visit [Contributing](https://github.com/jdoe/MyProject/blob/release/v1.x/CONTRIBUTING.md) and [Development](https://github.com/jdoe/MyProject/blob/release/v1.x/DEVELOPMENT.md) for information on contributing to this project.
       
       ## Additional Information
       Additional information can be found at these locations.
       
       | Title | Document | Description |
       | --- | --- | --- |
-      | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/main/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
-      | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/main/CONTRIBUTING.md) | Information about contributing to this project. |
-      | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/main/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
-      | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/main/GOVERNANCE.md) | Information about how this project is governed. |
-      | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/main/MAINTAINERS.md) | Information about individuals who maintain this project. |
-      | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/main/SECURITY.md) | Information about how to privately report security issues associated with this project. |
+      | Code of Conduct | [CODE_OF_CONDUCT.md](https://github.com/jdoe/MyProject/blob/release/v1.x/CODE_OF_CONDUCT.md) | Information about the norms, rules, and responsibilities we adhere to when participating in this open source community. |
+      | Contributing | [CONTRIBUTING.md](https://github.com/jdoe/MyProject/blob/release/v1.x/CONTRIBUTING.md) | Information about contributing to this project. |
+      | Development | [DEVELOPMENT.md](https://github.com/jdoe/MyProject/blob/release/v1.x/DEVELOPMENT.md) | Information about development activities involved in making changes to this project. |
+      | Governance | [GOVERNANCE.md](https://github.com/jdoe/MyProject/blob/release/v1.x/GOVERNANCE.md) | Information about how this project is governed. |
+      | Maintainers | [MAINTAINERS.md](https://github.com/jdoe/MyProject/blob/release/v1.x/MAINTAINERS.md) | Information about individuals who maintain this project. |
+      | Security | [SECURITY.md](https://github.com/jdoe/MyProject/blob/release/v1.x/SECURITY.md) | Information about how to privately report security issues associated with this project. |
   
     ''',
     'SECURITY.md': '''
@@ -2239,7 +2239,7 @@
           <li id="require_status_check">
             <details open>
               <summary><h2>Require the <code>GitHub</code> Actions workflow to pass before merging</h2></summary>
-      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>main</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
+      <p>Create a <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank">ruleset</a> so that pull requests cannot be merged into <code>release/v1.x</code> until the GitHub Actions workflow succeeds. The <code>Release</code> job fails whenever an earlier job fails, so it is the only check that needs to be required.</p>
       <ol>
         <li>Visit <a href="https://github.com/jdoe/MyProject/settings/rules/new?target=branch" target="_blank">https://github.com/jdoe/MyProject/settings/rules/new?target=branch</a>.</li>
         <li>
@@ -2248,7 +2248,7 @@
             <table>
               <tr>
                 <th>Ruleset Name:</th>
-                <td><code>main</code></td>
+                <td><code>release/v1.x</code></td>
               </tr>
               <tr>
                 <th>Enforcement status:</th>
@@ -2826,10 +2826,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -3151,7 +3151,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -4387,10 +4387,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -4712,7 +4712,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -5863,10 +5863,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -6188,7 +6188,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -7380,10 +7380,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -7705,7 +7705,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -8902,10 +8902,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -9227,7 +9227,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -10465,10 +10465,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -10790,7 +10790,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -11951,10 +11951,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -12276,7 +12276,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -13478,10 +13478,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -13803,7 +13803,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
@@ -15010,10 +15010,10 @@
       on:
         pull_request:
           branches:
-            - main
+            - "main"
         push:
           branches:
-            - main
+            - "main"
         schedule:
           - cron: '0 0 * * *' # Once a day at 12am UTC
         workflow_dispatch:
@@ -15335,7 +15335,7 @@
                 filters: ./.github/release_sources.yaml
       
             - name: Release
-              if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.has_release_changes.outputs.src == 'true' }}
+              if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.has_release_changes.outputs.src == 'true' }}
               uses: ./.github/actions/release_impl
               with:
                 wheel_filename: ${{ needs.python_package.outputs.wheel_filename }}
