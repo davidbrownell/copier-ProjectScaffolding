@@ -987,7 +987,7 @@ class TestPopulateContent:
             else template_dir / "template" / generation_dir
         )
         (template_generation_dir / "sample.txt.jinja-p2.jinja-p1").write_text(
-            "{% raw %}{{{ sample }}}{% endraw %}", encoding="utf-8"
+            "{% raw %}{{{ frag_sample }}}{% endraw %}", encoding="utf-8"
         )
 
         # Generation directories are deleted, so the rendered file must be moved out to be observed
@@ -1081,14 +1081,20 @@ class TestTemplateFiles:
 
         assert (output_dir / "sample.txt.jinja").read_text(encoding="utf-8") == content
 
-    def test_FragmentsApplied(self, tmp_path, project_type):
+    # `post_generation_steps` is also passed to the fragment pass, so it would collide without the prefix
+    @pytest.mark.parametrize("fragment_name", ["sample", "post_generation_steps"])
+    def test_FragmentsApplied(self, tmp_path, project_type, fragment_name):
         template_dir = _CopyTemplate(tmp_path)
-        (_GetFragmentsRoot(template_dir, project_type) / "sample").write_text("content", encoding="utf-8")
+        (_GetFragmentsRoot(template_dir, project_type) / fragment_name).write_text(
+            "content", encoding="utf-8"
+        )
 
         output_dir = _GenerateWithTemplateFiles(
             tmp_path,
             project_type,
-            {"dir1/sample.txt.jinja-p2.jinja-p1": "{% raw %}{{{ sample }}}{% endraw %}"},
+            {
+                "dir1/sample.txt.jinja-p2.jinja-p1": f"{{% raw %}}{{{{{{ frag_{fragment_name} }}}}}}{{% endraw %}}"
+            },
             template_dir=template_dir,
         )
 
