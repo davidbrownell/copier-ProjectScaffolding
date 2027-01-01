@@ -6,10 +6,11 @@
 # available at copier-ProjectScaffolding (https://github.com/davidbrownell/copier-ProjectScaffolding).
 #
 
-_commit: v0.3.2
+_commit: v0.17.4
 _src_path: .
 author_email: github@DavidBrownell.com
 author_name: Dave Brownell
+default_branch: main
 github_host: https://github.com
 github_repo_name: copier-ProjectScaffolding
 github_username: davidbrownell
