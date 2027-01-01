@@ -30,6 +30,11 @@ jobs:
             contents: read
 
         steps:
+            # Copier clones the template into %TEMP%, where its templated filenames exceed MAX_PATH.
+            - name: Enable long filenames
+              if: ${{ runner.os == 'Windows' }}
+              run: git config --global core.longpaths true
+
             - uses: actions/checkout@v6
               with:
                   fetch-depth: 0

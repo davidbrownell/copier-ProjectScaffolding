@@ -6,4 +6,4 @@
 # available at copier-ProjectScaffolding (https://github.com/davidbrownell/copier-ProjectScaffolding).
 #
 
-{{ _copier_answers|to_nice_yaml -}}
+{{ _copier_answers | to_nice_yaml -}}

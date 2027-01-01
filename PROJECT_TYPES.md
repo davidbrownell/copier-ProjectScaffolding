@@ -41,12 +41,12 @@ Questions that are never shown but hold computed values use `when: False` (see `
 
 ### Fragments
 
-Fragments are named pieces of text that the selected project type inserts into shared template files. Each file in the fragments directory is one fragment. The file name is the fragment name. A fragment file may end in `.jinja`. Copier renders it with the answers and removes the suffix before the fragment is read.
+Fragments are named pieces of text that the selected project type inserts into shared template files. Each file in the fragments directory is one fragment. The file name is the fragment name. A fragment file may end in `.jinja-p1`. Copier renders it with the answers and removes the suffix before the fragment is read.
 
 Shared template files use fragments through a second rendering pass that runs after copier finishes:
 
-- A file that should get fragments ends in `.jinja.jinja`. Copier renders it and removes one `.jinja`. [initialize.py](template/__tools/initialize.py.jinja) then renders the result and removes the other `.jinja`.
-- The second pass uses `{{{ name }}}` as its delimiter so that it does not clash with copier's `{{ }}`. In a copier-rendered file, wrap the expression in `{% raw %}...{% endraw %}`. Example from [bug_report.md.jinja.jinja](template/.github/ISSUE_TEMPLATE/bug_report.md.jinja.jinja):
+- A file that should get fragments ends in `.jinja-p2.jinja-p1`. Copier renders it and removes `.jinja-p1`. [initialize.py](template/__tools/initialize.py.jinja-p1) then renders the result and removes `.jinja-p2`. Distinct suffixes keep both passes from rendering `.jinja` files that belong to the generated project.
+- The second pass uses `{{{ name }}}` as its delimiter so that it does not clash with copier's `{{ }}`. In a copier-rendered file, wrap the expression in `{% raw %}...{% endraw %}`. Example from [bug_report.md.jinja-p2.jinja-p1](template/.github/ISSUE_TEMPLATE/bug_report.md.jinja-p2.jinja-p1):
 
   ```
   {% raw %}{{{ bug_report_environment }}}{% endraw %}
@@ -72,7 +72,7 @@ Every project type must define each of these fragments.
 
 `post_generation_instructions.html` lists the steps to complete after the repository is generated. Each step has a checkbox, and checked steps are saved in the browser's local storage so that they persist when the page is reopened.
 
-Each step is a YAML file named `<number>_<name>.yaml`. Shared steps are in [template/__post_generation_instructions](template/__post_generation_instructions), and a project type adds its own steps in `post_generation_instructions/`. [initialize.py](template/__tools/initialize.py.jinja) sorts all steps together, first by number and then by name. Shared steps leave gaps between their numbers, so a project type can insert a step before, between, or after them by choosing its number (for example, `0450_create_pypi_token.yaml` runs between `0300` and `0600`).
+Each step is a YAML file named `<number>_<name>.yaml`. Shared steps are in [template/__post_generation_instructions](template/__post_generation_instructions), and a project type adds its own steps in `post_generation_instructions/`. [initialize.py](template/__tools/initialize.py.jinja-p1) sorts all steps together, first by number and then by name. Shared steps leave gaps between their numbers, so a project type can insert a step before, between, or after them by choosing its number (for example, `0450_create_pypi_token.yaml` runs between `0300` and `0600`).
 
 ```yaml
 title: Create a PyPI token
@@ -81,16 +81,16 @@ content: |
 ```
 
 - `title` and `content` are HTML. `content` is inserted as written, so `<pre>` blocks keep their formatting. Each `<pre>` block, and each `<code>` element outside of `<pre>` and `title`, gets a button that copies its content.
-- A file may end in `.jinja`. Copier renders it with the answers and removes the suffix before the step is read.
+- A file may end in `.jinja-p1`. Copier renders it with the answers and removes the suffix before the step is read.
 - `<name>` is the step's id, which is used to save its check mark. It must be unique across shared and project type steps. Renumbering a step keeps its check mark, but renaming it loses the check mark.
 
 ### Template Files
 
-Files in `template/` are copied to the root of the generated project, keeping their relative paths and creating directories as needed. For example, `template/dir1/dir2/bar.py` is copied to `dir1/dir2/bar.py`. Copier renders these files like any other template file, and a file that ends in `.jinja.jinja` can use [fragments](#fragments). Existing files are overwritten.
+Files in `template/` are copied to the root of the generated project, keeping their relative paths and creating directories as needed. For example, `template/dir1/dir2/bar.py` is copied to `dir1/dir2/bar.py`. Copier renders these files like any other template file, and a file that ends in `.jinja-p2.jinja-p1` can use [fragments](#fragments). Existing files are overwritten.
 
 ### Hooks
 
-`initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja` files that copier renders with the answers. The working directory is the root of the generated project.
+`initialize.py` and `cleanup.py`, if present in the project type directory, are loaded and run as Python modules during generation. They may be plain `.py` files or `.jinja-p1` files that copier renders with the answers. The working directory is the root of the generated project.
 
 `initialize.py` must define `Initialize(dm: DoneManager) -> None` and `cleanup.py` must define `Cleanup(dm: DoneManager) -> None`; each is called with the [DoneManager](https://github.com/davidbrownell/dbrownell_Common) of the step that runs it. Write output through `dm` so that it is nested within the step and so that errors and warnings are reflected in the generation result.
 
@@ -99,7 +99,7 @@ Generation runs in this order:
 1. Copier asks questions and renders the template into the destination.
 2. The project type's `template/` content is copied into the destination.
 3. The project type's `initialize.py` runs.
-4. Post generation steps are collected, and fragments are applied to `.jinja` files.
+4. Post generation steps are collected, and fragments are applied to `.jinja-p2` files.
 5. The license is moved into place.
 6. The project type's `cleanup.py` runs.
 7. `__licenses`, `__post_generation_instructions`, `__project_types`, and `__tools` are deleted.
@@ -107,11 +107,11 @@ Generation runs in this order:
 
 Use `initialize.py` for work that must happen before fragments are applied, such as creating files that themselves use fragments. Use `cleanup.py` for work that needs the final content, such as moving files out of `__project_types` before it is deleted.
 
-Both hooks run again on `copier update`, so they must work when the destination already has content. During an update, copier also runs them in temporary renders of the old and new template versions and applies the difference between those renders to the project. A hook that creates files whose content differs on every run (such as keys) must check that the `COPIER_OPERATION` environment variable is `copy` (see [python-uv/initialize.py.jinja](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/initialize.py.jinja>)).
+Both hooks run again on `copier update`, so they must work when the destination already has content. During an update, copier also runs them in temporary renders of the old and new template versions and applies the difference between those renders to the project. A hook that creates files whose content differs on every run (such as keys) must check that the `COPIER_OPERATION` environment variable is `copy` (see [python-uv/initialize.py.jinja-p1](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/initialize.py.jinja-p1>)).
 
 ### Excluded Directories
 
-The fragment pass walks the whole generated project looking for `.jinja` files. Only `.git` is always skipped. `__project_types` and `__tools` are walked so that files a hook moves into place can use fragments. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja` files from being rendered. Example from [python-uv/excluded_directories](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/excluded_directories>):
+The fragment pass walks the whole generated project looking for `.jinja-p2` files. Only `.git` is always skipped. `__project_types` and `__tools` are walked so that files a hook moves into place can use fragments. List any other directories the project type creates, one per line and relative to the project root, in `excluded_directories`. This keeps large directories from being searched and keeps their `.jinja-p2` files from being rendered. Example from [python-uv/excluded_directories](<template/__project_types/{% if project_type == 'python-uv' %}customizations{% endif %}/excluded_directories>):
 
 ```
 .venv

@@ -33,9 +33,9 @@ _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
 _GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
 
-_PYPROJECT_ADDITIONS = "additions/pyproject.toml.jinja"
+_PYPROJECT_ADDITIONS = "additions/pyproject.toml.jinja-p1"
 
-_PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja"
+_PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja-p1"
 
 _PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
 
@@ -294,9 +294,9 @@ class TestLicense:
         output_dir = _Generate(tmp_path / "output", project_name="MyProject", license=license_name)
 
         expected = (
-            (_REPO_ROOT / "template" / "__licenses" / f"{license_name}_LICENSE.txt.jinja")
+            (_REPO_ROOT / "template" / "__licenses" / f"{license_name}_LICENSE.txt.jinja-p1")
             .read_text(encoding="utf-8")
-            .replace("{{ '%Y' | strftime }}", str(datetime.datetime.now(tz=datetime.UTC).year))
+            .replace("{{ '%Y' | strftime }}", str(datetime.datetime.now(tz=datetime.UTC).astimezone().year))
             .replace("{{ author_name }}", _REQUIRED_DATA["author_name"])
         )
 
@@ -986,7 +986,7 @@ class TestPopulateContent:
             if generation_dir == "__project_types/customizations"
             else template_dir / "template" / generation_dir
         )
-        (template_generation_dir / "sample.txt.jinja.jinja").write_text(
+        (template_generation_dir / "sample.txt.jinja-p2.jinja-p1").write_text(
             "{% raw %}{{{ sample }}}{% endraw %}", encoding="utf-8"
         )
 
@@ -1026,14 +1026,14 @@ class TestPopulateContent:
 
     def test_UndefinedFragment(self, tmp_path, capfd, project_type):
         template_dir = _CopyTemplate(tmp_path)
-        (template_dir / "template" / "undefined.txt.jinja.jinja").write_text(
+        (template_dir / "template" / "undefined.txt.jinja-p2.jinja-p1").write_text(
             "{% raw %}{{{ undefined_fragment }}}{% endraw %}\n", encoding="utf-8"
         )
 
         output_dir = tmp_path / "output"
 
         assert _GenerateError(capfd, output_dir, template_dir, project_type=project_type) == (
-            f"ERROR: Error processing template '{output_dir / 'undefined.txt.jinja'}': 'undefined_fragment' is undefined"
+            f"ERROR: Error processing template '{output_dir / 'undefined.txt.jinja-p2'}': 'undefined_fragment' is undefined"
         )
 
     def test_FragmentDirectoryIgnored(self, tmp_path, project_type):
@@ -1067,11 +1067,19 @@ class TestTemplateFiles:
         output_dir = _GenerateWithTemplateFiles(
             tmp_path,
             project_type,
-            {"foo.py": "foo\n", "dir1/dir2/bar.py.jinja": "{{ project_name }}\n"},
+            {"foo.py": "foo\n", "dir1/dir2/bar.py.jinja-p1": "{{ project_name }}\n"},
         )
 
         assert (output_dir / "foo.py").read_text(encoding="utf-8") == "foo\n"
         assert (output_dir / "dir1" / "dir2" / "bar.py").read_text(encoding="utf-8") == "MyProject\n"
+
+    def test_JinjaFileCopied(self, tmp_path, project_type):
+        # Content that either rendering pass would change or reject
+        content = "{{ project_name }} {{{ undefined_fragment }}}\n"
+
+        output_dir = _GenerateWithTemplateFiles(tmp_path, project_type, {"sample.txt.jinja": content})
+
+        assert (output_dir / "sample.txt.jinja").read_text(encoding="utf-8") == content
 
     def test_FragmentsApplied(self, tmp_path, project_type):
         template_dir = _CopyTemplate(tmp_path)
@@ -1080,7 +1088,7 @@ class TestTemplateFiles:
         output_dir = _GenerateWithTemplateFiles(
             tmp_path,
             project_type,
-            {"dir1/sample.txt.jinja.jinja": "{% raw %}{{{ sample }}}{% endraw %}"},
+            {"dir1/sample.txt.jinja-p2.jinja-p1": "{% raw %}{{{ sample }}}{% endraw %}"},
             template_dir=template_dir,
         )
 
@@ -1157,7 +1165,7 @@ class TestPostGenerationInstructions:
         _WriteStep(
             template_dir,
             project_type,
-            "0050_sample.yaml.jinja",
+            "0050_sample.yaml.jinja-p1",
             "title: Sample <code>{{ project_name }}</code>\ncontent: |\n  <p>First</p>\n  <p>Second</p>\n",
         )
 
@@ -1485,7 +1493,7 @@ def _WriteHook(template_dir: Path, project_type: str, filename: str, content: st
     project_type_root = _GetProjectTypeRoot(template_dir, project_type)
 
     # Replaces the project type's own hook, which would otherwise render to the same file
-    (project_type_root / f"{filename}.jinja").unlink(missing_ok=True)
+    (project_type_root / f"{filename}.jinja-p1").unlink(missing_ok=True)
     (project_type_root / filename).write_text(textwrap.dedent(content), encoding="utf-8")
 
 
@@ -1498,7 +1506,7 @@ def _SetTaskEnv(monkeypatch, name: str, value: str) -> None:
 def _AssertExcluded(tmp_path: Path, name: str, template_dir: Path = _REPO_ROOT, **kwargs) -> None:
     content = "{{{ undefined_fragment }}}"
 
-    template_filename = tmp_path / "output" / name / "sample.txt.jinja"
+    template_filename = tmp_path / "output" / name / "sample.txt.jinja-p2"
     template_filename.parent.mkdir(parents=True)
     template_filename.write_text(content, encoding="utf-8")
 
