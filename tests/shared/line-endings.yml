@@ -1,0 +1,2 @@
+"*.cmd": The Windows command processor can misread labels in files that use `\n`.
+run.bat: A pattern without a wildcard applies in every directory.

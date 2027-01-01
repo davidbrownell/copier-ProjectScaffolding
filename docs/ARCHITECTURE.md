@@ -2,7 +2,7 @@
 
 | Status | Version | Requirements Version |
 |---|---|---|
-| Accepted | 0.3.0 | [0.9.0](REQUIREMENTS.md) |
+| Accepted | 0.4.0 | [0.9.0](REQUIREMENTS.md) |
 
 This document describes how the System meets its [requirements](REQUIREMENTS.md). It is written for Maintainers and Customization Authors. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
@@ -86,7 +86,7 @@ src/copier_projectscaffolding/content/options/forge/github/
       10-create-repository.html
 ```
 
-All files under `files/` and `extensions/` are Jinja templates and receive the same variables. Because these files contain Forge syntax such as `${{ }}`, the composer renders them with different delimiters from Jinja's defaults: `[[ value ]]`, `[% statement %]`, and `[# comment #]`.
+All files under `files/` and `extensions/` are Jinja templates and receive the same variables. Because these files contain Forge syntax such as `${{ }}` and TOML such as `[[table]]`, the composer renders them with different delimiters from Jinja's defaults: `[[= value =]]`, `[[=% statement %=]]`, and `[[=# comment #=]]`. These do not conflict with TOML, and can be used in file names on Windows. A variable that does not exist is an error. Templates run in Jinja's sandbox.
 
 Paths under `files/` are rendered in the same way, so a directory can be named after the Project.
 
@@ -139,7 +139,7 @@ The composer builds the file list as follows:
 
 1. Read Shared Content, then the chosen SCM, Forge, and Language, always in that order.
 2. Render each file. Fill each Extension Point with the matching content from each Option, in the order above and then by file name ([R-027](REQUIREMENTS.md#r-027)).
-3. Stop with an error if two sources create the same path, or if content targets an Extension Point that does not exist.
+3. Stop with an error if two sources create the same path, ignoring case, if one source creates a file where another needs a directory, or if an Extension Point does not exist. A path that could leave the Generated Project, or that Windows would change, is also an error: it cannot contain `\`, `:`, or an empty segment, and no segment can end with `.` or a space. Content for an Extension Point that no file in the Combination contains is also an error, because it would be silently omitted.
 4. Convert line endings to `\n` ([R-032](REQUIREMENTS.md#r-032)).
 
 The composer finishes this list before Copier writes the first file, so an error in any Option leaves the destination unchanged.
@@ -148,7 +148,7 @@ An unchosen Option is never read, which is how [R-009](REQUIREMENTS.md#r-009) is
 
 ### Extension Points
 
-Shared Content declares an Extension Point with `[[ extension_point("development.checks") ]]`. The initial set is:
+Shared Content declares an Extension Point with `[[= extension_point("development.checks") =]]`. The initial set is:
 
 | Extension Point | Location | Purpose |
 |---|---|---|
@@ -168,7 +168,9 @@ Shared Content declares an Extension Point with `[[ extension_point("development
 | `setup.release` | Setup Guide | Registering the Project with its package registry |
 | `setup.push` | Setup Guide | Pushing the first commit, which starts the first Release |
 
-An Option's own files can also declare Extension Points; `ignore.patterns` is declared by each SCM. Ignore patterns must use only the syntax common to git and Mercurial's `glob` mode: names and `*`, with no leading or trailing `/`.
+Each file in an Extension Point's directory is one piece of content. Its final newline is removed, pieces are separated by one newline, and empty pieces are ignored. Content cannot itself contain an Extension Point.
+
+An Option's own files can also declare Extension Points, which must be listed in `extension-points.yml`; `ignore.patterns` is declared by each SCM. Ignore patterns must use only the syntax common to git and Mercurial's `glob` mode: names and `*`, with no leading or trailing `/`.
 
 ### Line endings
 
@@ -176,7 +178,7 @@ An Option's own files can also declare Extension Points; `ignore.patterns` is de
 |---|---|
 | Creating files | The composer emits `\n`. Copier writes those bytes unchanged on every operating system. |
 | Checking files out | The git Option includes `.gitattributes` containing `* text=auto eol=lf`, which overrides a Developer's `core.autocrlf` setting. Mercurial does not convert line endings by default. |
-| Exceptions | `line-endings.yml`, in Shared Content, lists file patterns that need `\r\n`, such as `*.bat` and `*.cmd`, with the reason for each. The composer and the git Option both read it. |
+| Exceptions | `line-endings.yml`, in Shared Content, lists file patterns that need `\r\n`, such as `*.bat` and `*.cmd`, with the reason for each. A pattern applies to a file's name, so it cannot contain `/`. The composer and the git Option both read it. |
 
 `.gitattributes` also protects Updates. In testing with `core.autocrlf=false`, a file saved with `\r\n` caused a conflict across the whole file during an Update. With `.gitattributes`, the same Update completed cleanly.
 
@@ -342,7 +344,7 @@ The Setup Guide is one HTML file, `SETUP.html`, assembled from the `setup.*` Ext
 
 - **Opened locally.** The Command displays the file's location when Generation finishes, and the Developer opens it in a browser. GitHub and GitLab show the source of HTML files instead of the page, so it is not intended to be read there.
 - **Self-contained.** Styles are inside the file. It loads no scripts, fonts, or images from elsewhere, and works without a network connection.
-- **Escaped.** The composer escapes the Developer's answers in HTML files, so a Project name containing `&` or `<` displays correctly.
+- **Escaped.** The composer escapes the Developer's answers in files and Extension Point content whose names end with `.html`, so a Project name containing `&` or `<` displays correctly.
 - **Accessible.** The shared page and step macro supply the language, headings in order, landmarks, and sufficient contrast, so Options do not each have to ([NFR-004](REQUIREMENTS.md#nfr-004)).
 
 No other document links to `SETUP.html`, so a Developer can delete it when finished. Copier does not recreate deleted files during an Update.

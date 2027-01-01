@@ -1,0 +1,6 @@
+guide.steps:
+  location: guide.md
+  purpose: Steps, in order
+setup.steps:
+  location: SETUP.html
+  purpose: Steps, in order

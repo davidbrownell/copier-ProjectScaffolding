@@ -10,6 +10,7 @@ import pytest
 
 from pydantic import ValidationError
 
+from copier_projectscaffolding.content_error import ContentError
 from copier_projectscaffolding.options import (
     Combination,
     FindOptions,
@@ -19,7 +20,6 @@ from copier_projectscaffolding.options import (
     LanguageManifest,
     LoadOption,
     Option,
-    OptionError,
     ScmManifest,
 )
 
@@ -401,7 +401,7 @@ def _GetIds(combination: Combination) -> tuple[str, ...]:
 
 
 def _GetError(function: Callable[..., object], *args: object) -> str:
-    with pytest.raises(OptionError) as exc_info:
+    with pytest.raises(ContentError) as exc_info:
         function(*args)
 
     return str(exc_info.value)

@@ -8,6 +8,8 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.15"
 dependencies = [
+    "jinja2>=3.1.6",
+    "markupsafe>=3.0.4",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "typer>=0.35.0",
@@ -48,6 +50,7 @@ select = ["ALL"]
 ignore = [
     "COM812", # Conflicts with the formatter
     "CPY001", # LICENSE covers every file
+    "D202",   # Blank lines follow docstrings (see AGENTS.md)
     "D203",   # Conflicts with D211
     "D213",   # Conflicts with D212
     "N802",   # Functions use PascalCase (see AGENTS.md)
