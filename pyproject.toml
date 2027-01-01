@@ -1,78 +1,70 @@
 [project]
-name = "copier-projectscaffolding"
-version = "0.1.0"
-description = "A Copier template that scaffolds new projects with a license, GitHub issue and pull request templates, and community files such as a code of conduct, contributing guidelines, a security policy and governance docs. Project-type options (currently none and python-uv) add questions and setup steps for that kind of project."
+name = "copier-ProjectScaffolding"
+version = "0.0.0"                                                                                           # Replaced when a version is released; do not edit.
+description = "Creates the initial files for a project, for a chosen SCM, forge, and programming language."
+readme = "README.md"
 authors = [{ name = "Dave Brownell", email = "github@DavidBrownell.com" }]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.15"
-dependencies = [
-    "copier>=9.19.1",
-    "copier-templates-extensions>=0.3.2",
-    "dbrownell-common>=0.18.2",
-    "tomlkit>=0.15.3",
-    "typer>=0.29.5",
-]
+dependencies = ["typer>=0.35.0"]
 
-[dependency-groups]
-dev = [
-    "autogitsemver>=0.10.2",
-    "coverage>=7.18.0",
-    "pre-commit>=4.7.0",
-    "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
-    "pyyaml>=6.0.5",
-    "ruff>=0.17.8",
-    "syrupy>=7.0.4",
-    "ty>=1.5.0",
-]
+[project.urls]
+Repository = "https://github.com/davidbrownell/copier-ProjectScaffolding"
+
+# Both forms are installed because Linux file names are case-sensitive.
+[project.scripts]
+copier-ProjectScaffolding = "copier_projectscaffolding.__main__:app"
+copier-projectscaffolding = "copier_projectscaffolding.__main__:app"
+copier_ProjectScaffolding = "copier_projectscaffolding.__main__:app"
+copier_projectscaffolding = "copier_projectscaffolding.__main__:app"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.coverage.run]
+branch = true
+patch = ["subprocess"]
+source_pkgs = ["copier_projectscaffolding"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
-addopts = "-vvv --capture=no --cov=scripts --cov-report html --cov-report term --cov-report xml:coverage.xml --cov-fail-under=95.0"
+addopts = "-vvv --cov --cov-report html --cov-report term --cov-report xml:coverage.xml"
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
 
 [tool.ruff.lint]
-exclude = ["tests/**"]
-
 select = ["ALL"]
-
 ignore = [
-    "ANN002", # Missing type annotation for `*args`
-    "ANN003", # Missing type annotation for `**kwargs`
-    "BLE001", # Do not catch blind exception: `Exception`
-    "COM812", # Trailing comma missing
-    "CPY001", # Missing copyright notice at top of file
-    "D105",   # Missing docstring in magic method
-    "D107",   # Missing docstring in `__init__` method
-    "D202",   # No blank lines allowed after function docstring
-    "D203",   # Incorrect blank line before class docstring
-    "D213",   # Multi line summary second line
-    "E501",   # Line too long
-    "FIX002", # Line contains TODO, consider resolving the issue
-    "I001",   # Import block is un-sorted or un-formatted
-    "N802",   # Function name `xxx` should be lowercase
-    "N999",   # Invalid module name
-    "RSE102", # Unnecessary parentheses on raise exception
-    "S101",   # Use of assert detected
-    "TC006",  # Add quotes to type expression in `typing.cast()`
-    "TD002",  # Missing author in TODO
-    "TD003",  # Missing issue link for this TODO
-    "TRY002", # Create your own exception
-    "TRY300", # Consider moving this statement to an `else` block
-    "UP032",  # Use f-string instead of `format` call
+    "COM812", # Conflicts with the formatter
+    "CPY001", # LICENSE covers every file
+    "D203",   # Conflicts with D211
+    "D213",   # Conflicts with D212
+    "N802",   # Functions use PascalCase (see AGENTS.md)
 ]
 
-[tool.ruff.lint.mccabe]
-max-complexity = 15
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+lines-between-types = 1
 
-[tool.ruff.lint.pylint]
-max-args = 10
-max-branches = 20
-max-returns = 20
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "D",    # Test names describe the behavior
+    "S101", # pytest relies on `assert`
+]
 
-[[tool.ty.overrides]]
-include = ["tests/**"]
-
-[tool.ty.overrides.rules]
-missing-attribute = "ignore"
+[dependency-groups]
+dev = [
+    "autogitsemver>=0.10.2",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]

@@ -1,3 +1,0 @@
-post_generation_instructions.html
-{% raw %}{% if frag_gitignore %}{{{ frag_gitignore }}}
-{% endif %}{% endraw %}

@@ -1,0 +1,98 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Fails if uv.lock does not match pyproject.toml
+      - name: Install
+        run: uv sync --locked
+
+      - name: Format
+        run: uv run ruff format --check
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Types
+        run: uv run ty check
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Build
+        run: uv build
+
+  # The only check that the branch ruleset requires, so the ruleset does not change as jobs are added.
+  all-checks:
+    name: All checks
+    needs: [checks]
+    # Without this, a failure in `checks` would skip this job, and GitHub accepts a skipped check.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Require success
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq --exit-status 'all(.result == "success")' <<< "$NEEDS"
+
+  tag:
+    name: Tag
+    needs: [all-checks]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # The version is calculated from every commit and tag
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Calculate version
+        id: version
+        run: |
+          version="$(uv run --locked autogitsemver --no-metadata --quiet src)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected version: '$version'"; exit 1; }
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      # The tag already exists when a push does not change the package, or when this job is run again.
+      - name: Create tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo "$TAG already exists"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" --field "ref=refs/tags/$TAG" --field "sha=$GITHUB_SHA"
+          fi

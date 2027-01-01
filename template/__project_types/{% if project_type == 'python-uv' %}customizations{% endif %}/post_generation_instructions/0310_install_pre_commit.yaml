@@ -1,7 +1,0 @@
-title: Install <code>pre-commit</code> hooks
-content: |
-  <p>Install <a href="https://pre-commit.com/" target="_blank">pre-commit</a> hooks so that checks run as part of every commit.</p>
-  <p>Open a terminal window, navigate to your repository, and run the following command:</p>
-  <pre>
-    uv run pre-commit install
-  </pre>

@@ -1,4 +1,0 @@
-title: Move the <code>Minisign</code> private key
-content: |
-  <p>Move the <a href="https://github.com/x13a/py-minisign" target="_blank">Minisign</a> private key in <code>./minisign_key.pri</code> to a secure location outside of the repository.</p>
-  <p>Never add <code>./minisign_key.pri</code> to source control.</p>

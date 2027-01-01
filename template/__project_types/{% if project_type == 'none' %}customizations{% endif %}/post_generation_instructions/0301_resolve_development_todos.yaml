@@ -1,7 +1,0 @@
-title: Resolve <code>./DEVELOPMENT.md</code> TODO items
-content: |
-  <p>Replace the <b>TODO</b> items in <code>./DEVELOPMENT.md</code> with information specific to your repository.</p>
-  <ol>
-    <li>Open <code>./DEVELOPMENT.md</code> in a text editor.</li>
-    <li>Search for <b>TODO</b> and replace each occurrence with content as necessary.</li>
-  </ol>
