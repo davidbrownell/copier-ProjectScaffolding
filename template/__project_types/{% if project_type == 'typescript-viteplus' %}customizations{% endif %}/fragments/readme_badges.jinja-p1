@@ -1,0 +1,11 @@
+
+
+**Package:**
+[![npm - Version](https://img.shields.io/npm/v/{{ npm_package_name }}?color=dark-green)](https://www.npmjs.com/package/{{ npm_package_name }})
+[![npm - Node.js Version](https://img.shields.io/node/v/{{ npm_package_name }}?color=dark-green)](https://www.npmjs.com/package/{{ npm_package_name }})
+[![npm - Downloads](https://img.shields.io/npm/dm/{{ npm_package_name }})](https://www.npmjs.com/package/{{ npm_package_name }})
+
+**Development:**
+[![Vite+](https://img.shields.io/badge/Vite%2B-enabled-brightgreen)](https://viteplus.dev)
+[![Vitest](https://img.shields.io/badge/Vitest-enabled-brightgreen)](https://vitest.dev/)
+[![CI]({{ github_url }}/actions/workflows/CICD.yml/badge.svg)]({{ github_url }}/actions/workflows/CICD.yml)

@@ -1,0 +1,18 @@
+| Activity | Command Line | Description | Used During Local Development | Invoked by Continuous Integration |
+| --- | --- | --- | :-: | :-: |
+| Code Formatting | `vp fmt` or<br>`vp fmt --check` | Format source code using [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) based on settings in `vite.config.ts`. | :white_check_mark: | :white_check_mark: (via `vp check`) |
+| Static Code Analysis | `vp lint` | Validate source code using [Oxlint](https://oxc.rs/docs/guide/usage/linter), including type-aware rules, based on settings in `vite.config.ts`. | :white_check_mark: | :white_check_mark: (via `vp check`) |
+| Static Type Checking | `vp check` | Format, lint, and type check source code in a single pass. Run `vp check --fix` to apply fixes. | :white_check_mark: | :white_check_mark: |
+| Pre-commit Checks | `vp staged` | Run `vp check --fix` on staged files based on settings in `vite.config.ts`. Invoked automatically by the git pre-commit hook in `.vite-hooks/pre-commit`. | :white_check_mark: | |
+| Automated Testing | `vp test` or<br/>`vp test --coverage.enabled=false` | Run automated tests using [Vitest](https://vitest.dev/) and extract code coverage based on settings in `vite.config.ts`. | :white_check_mark: | :white_check_mark: |
+| Add a Changeset | `vp exec changeset` | Describe a change and the [Semantic Version](https://semver.org/) bump that it requires using [Changesets](https://github.com/changesets/changesets). The changeset is written to `./.changeset` and should be committed with the change. | :white_check_mark: | |
+| Version Packages | `vp run version-packages` | Consume the pending changesets, update the version in `package.json`, and update `CHANGELOG.md` using [Changesets](https://github.com/changesets/changesets). | | :white_check_mark: |
+| Package Creation | `vp pack` and<br/>`vp pm pack` | Build the package using [tsdown](https://tsdown.dev/), validate it using [publint](https://publint.dev/) and [Are the Types Wrong?](https://arethetypeswrong.github.io/), and create a tarball based on settings in `package.json` and `vite.config.ts`. Built files are written to `./dist`. | | :white_check_mark: |
+| Package Publishing | `vp exec changeset publish` | Publish versions that have not been published to [npm](https://www.npmjs.com/) with [provenance](https://docs.npmjs.com/generating-provenance-statements) using [trusted publishing](https://docs.npmjs.com/trusted-publishers), tag the repository, and create GitHub releases using [Changesets](https://github.com/changesets/changesets). | | :white_check_mark: |
+
+## Versioning
+Versions are managed with [Changesets](https://github.com/changesets/changesets):
+
+1. Run `vp exec changeset` in a pull request that changes the package, select the [Semantic Version](https://semver.org/) bump (major, minor, or patch), and commit the generated file in `./.changeset`. Changes that do not affect the package (for example, documentation) do not need a changeset.
+2. When pull requests with changesets are merged into `{{ default_branch }}`, the Continuous Integration process creates or updates a "Version Packages" pull request that applies the pending version bumps and updates `CHANGELOG.md`.
+3. When the "Version Packages" pull request is merged, the Continuous Integration process publishes the new version to npm, tags the repository, and creates a GitHub release.

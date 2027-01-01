@@ -1,0 +1,7 @@
+title: Update <code>./package.json</code>
+content: |
+  <p>Replace the generated information in <code>./package.json</code> with information specific to your repository.</p>
+  <ol>
+    <li>Open <code>./package.json</code> in a text editor.</li>
+    <li>Review the generated content and update it as necessary (for example, <code>description</code> and <code>keywords</code>).</li>
+  </ol>

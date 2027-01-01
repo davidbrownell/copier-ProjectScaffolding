@@ -1,0 +1,7 @@
+title: Install git hooks
+content: |
+  <p>Install the <a href="https://viteplus.dev/guide/commit-hooks" target="_blank">Vite+</a> git hooks so that <code>vp staged</code> checks staged files as part of every commit.</p>
+  <p>Open a terminal window, navigate to your repository, and run the following command:</p>
+  <pre>
+    vp config
+  </pre>

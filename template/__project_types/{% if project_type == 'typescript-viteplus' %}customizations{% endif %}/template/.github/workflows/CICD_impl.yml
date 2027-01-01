@@ -1,0 +1,239 @@
+name: "[Callable] CI+CD Workflow Impl"
+
+on:
+  workflow_call:
+    inputs:
+      operating_system_json_string:
+        type: string
+        description: "The operating systems to run the job on. Note that this is JSON content embedded within a string."
+        required: true
+
+      node_version_json_string:
+        type: string
+        description: "The Node.js versions to run the job with. Note that this is JSON content embedded within a string."
+        required: true
+
+      npm_package_name:
+        type: string
+        description: "The name of the npm package."
+        required: true
+
+    secrets:
+      CHANGESETS_GITHUB_TOKEN:
+        required: false
+        description: "Token used to create the Changesets version pull request. The workflow's token is used if this value is missing, but pull requests that it creates do not trigger this workflow."
+
+jobs:
+  # ----------------------------------------------------------------------
+  validate:
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os: ${{ fromJson(inputs.operating_system_json_string) }}
+        node_version: ${{ fromJson(inputs.node_version_json_string) }}
+
+    name: Validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Vite+, Node.js, and dependencies
+        uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version: ${{ matrix.node_version }}
+          cache: true
+
+      - name: Format, Lint, and Type Check
+        run: vp check
+
+      - name: Validate Tests
+        run: vp test
+
+  # ----------------------------------------------------------------------
+  package:
+    needs: validate
+
+    name: Build Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    outputs:
+      package_filename: ${{ steps.package_info.outputs.package_filename }}
+      package_version: ${{ steps.package_info.outputs.package_version }}
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Vite+, Node.js, and dependencies
+        uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version-file: .node-version
+          cache: true
+
+      - name: Build Package
+        run: vp pack
+
+      # Packed from the same build as the tarball that is validated. Changesets only packs versions that
+      # have not been published, so this is empty unless the commit releases a new version.
+      - name: Create Release Tarball
+        run: vp exec changeset pack --out-dir release
+
+      - name: Create Package Tarball
+        run: vp pm pack --pack-destination package
+
+      - name: Save Package Information
+        id: package_info
+        shell: bash
+        run: |-
+          cd package
+
+          shopt -s nullglob
+          tarballs=(*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "Expected exactly one tarball in package, found ${#tarballs[@]}: ${tarballs[*]}" >&2
+            exit 1
+          fi
+
+          package_version="$(node --print "require('../package.json').version")"
+
+          echo "package_filename=${tarballs[0]}" >> "${GITHUB_OUTPUT}"
+          echo "package_version=${package_version}" >> "${GITHUB_OUTPUT}"
+          echo "**Package Filename:** ${tarballs[0]}" >> "${GITHUB_STEP_SUMMARY}"
+          echo "**Package Version:** ${package_version}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload Package
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm package
+          path: package/*.tgz
+
+      - name: Upload Release Tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: Changesets release
+          path: release
+
+  # ----------------------------------------------------------------------
+  validate_package:
+    needs: package
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os: ${{ fromJson(inputs.operating_system_json_string) }}
+        node_version: ${{ fromJson(inputs.node_version_json_string) }}
+
+    name: Validate Package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    env:
+      PACKAGE_FILENAME: ${{ needs.package.outputs.package_filename }}
+      PACKAGE_VERSION: ${{ needs.package.outputs.package_version }}
+      NPM_PACKAGE_NAME: ${{ inputs.npm_package_name }}
+
+    permissions: {}
+
+    steps:
+      # The package is installed with npm, as consumers would, rather than with the project's tooling
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node_version }}
+
+      - name: Download Package
+        uses: actions/download-artifact@v8
+        with:
+          name: npm package
+          path: package
+
+      - name: Install Package
+        shell: bash
+        run: |-
+          npm init --yes > /dev/null
+          npm install "./package/${PACKAGE_FILENAME}"
+
+      - name: Validate Package
+        shell: bash
+        run: |-
+          node --input-type=module --eval '
+            import { createRequire } from "node:module";
+
+            await import(process.env.NPM_PACKAGE_NAME);
+
+            const { version } = createRequire(import.meta.url)(`${process.env.NPM_PACKAGE_NAME}/package.json`);
+            if (version !== process.env.PACKAGE_VERSION) {
+              throw new Error(`Expected version ${process.env.PACKAGE_VERSION}, found ${version}`);
+            }
+          '
+
+  # ----------------------------------------------------------------------
+  release:
+    needs:
+      [validate, package, validate_package]
+
+    # A skipped required check counts as passing; run regardless so that a failed upstream job blocks merging.
+    if: ${{ always() }}
+
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write # To tag the repository and create the release
+      id-token: write # To publish to npm using trusted publishing
+      pull-requests: write # To create the Changesets version pull request
+
+    steps:
+      - name: Upstream Jobs Succeeded?
+        env:
+          UPSTREAM_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: '[[ "$UPSTREAM_FAILED" == "false" ]]'
+
+      - name: Is Release Branch?
+        id: is_release_branch
+        env:
+          IS_RELEASE_BRANCH: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: echo "value=${IS_RELEASE_BRANCH}" >> "${GITHUB_OUTPUT}"
+
+      # Pushes made with the workflow's token do not trigger workflows, so the version pull request would
+      # never be validated.
+      - uses: actions/checkout@v7
+        if: ${{ steps.is_release_branch.outputs.value == 'true' }}
+        with:
+          token: ${{ secrets.CHANGESETS_GITHUB_TOKEN || github.token }}
+
+      - name: Install Vite+, Node.js, and dependencies
+        if: ${{ steps.is_release_branch.outputs.value == 'true' }}
+        uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version-file: .node-version
+          cache: true
+
+      - name: Download Release Tarball
+        if: ${{ steps.is_release_branch.outputs.value == 'true' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: Changesets release
+          path: release
+
+      # Creates or updates the version pull request when changesets are pending; otherwise, publishes the
+      # versions that have not been published, tags the repository, and creates GitHub releases.
+      - name: Version or Publish
+        if: ${{ steps.is_release_branch.outputs.value == 'true' }}
+        uses: changesets/action@v2.2.0
+        with:
+          version: vp run version-packages
+          publish: vp exec changeset publish --from-pack-dir release
+        env:
+          GITHUB_TOKEN: ${{ secrets.CHANGESETS_GITHUB_TOKEN || github.token }}

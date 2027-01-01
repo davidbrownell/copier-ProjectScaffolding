@@ -1,0 +1,8 @@
+title: Publish an initial version to <code>npm</code>
+content: |
+  <p>Publish a placeholder version of the package to <a href="https://www.npmjs.com" target="_blank">npm</a>. npm configures trusted publishing for packages that already exist, so the package must be published once from your machine; every version after that is published by the GitHub Actions workflow without a token.</p>
+  <p>Open a terminal window, navigate to your repository, and run the following commands:</p>
+  <pre>
+    vp pm login
+    vp pm publish --access public --no-git-checks
+  </pre>

@@ -1,0 +1,8 @@
+title: Verify the <code>GitHub</code> Actions workflow
+content: |
+  <p>Verify that the GitHub Actions workflow completed successfully.</p>
+  <ol>
+    <li>Visit <a href="{{ github_url }}/actions" target="_blank">{{ github_url }}/actions</a>.</li>
+    <li>Select the most recent workflow.</li>
+    <li>Wait for the workflow to complete successfully.</li>
+  </ol>

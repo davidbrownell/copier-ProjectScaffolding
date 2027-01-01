@@ -1,0 +1,27 @@
+npm_package_name:
+  type: str
+  help: Enter the name of the npm package (for example, my-package or @my-org/my-package).
+  default: "{{ project_name | slugify | lower }}"
+  # npm rules for new package names
+  validator: |-
+    {% if npm_package_name | length > 214 or not (npm_package_name | regex_search('^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*(?!\n)$')) %}
+    npm package names must be lowercase, at most 214 characters, and may only contain alphanumeric characters, periods, underscores, and hyphens (with an optional @scope/ prefix).
+    {% endif %}
+  when: "{{ project_type == 'typescript-viteplus' }}"
+
+node_versions:
+  type: str
+  help: Enter a comma-delimited list of Node.js major versions to support.
+  default: "22, 24, 26"
+  validator: |-
+    {% if not (node_versions | regex_search('^\\d+(\\s*,\\s*\\d+)*,?(?!\n)$')) %}
+    Please enter one or more valid Node.js major versions, separated by commas.
+    {% elif node_versions.split(',') | map('trim') | select | map('int') | min < 22 %}
+    Vite+ requires Node.js 22 or later.
+    {% endif %}
+  when: "{{ project_type == 'typescript-viteplus' }}"
+
+node_versions_list:
+  type: yaml
+  default: "{{ node_versions.split(',') | map('trim') | select | map('int') | sort | list }}"
+  when: False

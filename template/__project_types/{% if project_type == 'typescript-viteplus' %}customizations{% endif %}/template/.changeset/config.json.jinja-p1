@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config/schema.json",
+  "baseBranch": "{{ default_branch }}",
+  "access": "public",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false
+}

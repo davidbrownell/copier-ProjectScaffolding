@@ -1,0 +1,12 @@
+title: Create a <code>GitHub</code> Personal Access Token for <code>Changesets</code>
+content: |
+  <p>Create a GitHub Personal Access Token (PAT) used to create the <a href="https://github.com/changesets/changesets" target="_blank">Changesets</a> "Version Packages" pull request. Pull requests created with the workflow's own token do not trigger workflows, so the required status check would never run for them.</p>
+  <ol>
+    <li>Visit <a href="{{ github_host }}/settings/personal-access-tokens/new" target="_blank">{{ github_host }}/settings/personal-access-tokens/new</a>.</li>
+    <li>Name the token <code>Changesets ({{ github_repo_name }})</code>.</li>
+    <li>In the "Repository access" section, select "Only select repositories", then select <code>{{ github_repo_name }}</code>.</li>
+    <li>In the "Permissions" section, click the "Add permissions" button and select "Contents" and "Pull requests".</li>
+    <li>Ensure that "Access" is set to "Read and write" for both permissions.</li>
+    <li>Click the "Generate token" button.</li>
+    <li>Copy the token for use in the next step.</li>
+  </ol>

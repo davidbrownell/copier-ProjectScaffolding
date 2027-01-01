@@ -1,0 +1,22 @@
+title: Save the <code>GitHub</code> Personal Access Token for <code>Changesets</code>
+content: |
+  <p>Save the GitHub Personal Access Token just created as a <a href="https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions" target="_blank">GitHub Actions secret</a>.</p>
+  <ol>
+    <li>Visit <a href="{{ github_url }}/settings/secrets/actions/new" target="_blank">{{ github_url }}/settings/secrets/actions/new</a>.</li>
+    <li>
+      <p>Enter these values:</p>
+      <p>
+        <table>
+          <tr>
+            <th>Name:</th>
+            <td><code>CHANGESETS_GITHUB_TOKEN</code></td>
+          </tr>
+          <tr>
+            <th>Secret:</th>
+            <td>&lt;paste the token generated in the previous step&gt;</td>
+          </tr>
+        </table>
+      </p>
+    </li>
+    <li>Click the "Add secret" button.</li>
+  </ol>

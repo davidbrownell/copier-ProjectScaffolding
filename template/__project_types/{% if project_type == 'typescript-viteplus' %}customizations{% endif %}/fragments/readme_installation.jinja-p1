@@ -1,0 +1,15 @@
+
+| Installation Method | Command |
+| --- | --- |
+| Via [npm](https://docs.npmjs.com/cli) | `npm install {{ npm_package_name }}` |
+| Via [pnpm](https://pnpm.io/) | `pnpm add {{ npm_package_name }}` |
+| Via [Vite+](https://viteplus.dev) | `vp add {{ npm_package_name }}` |
+
+### Verifying Published Packages
+Packages are published to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements), which links each release to the commit and workflow that built it.
+
+To verify the signatures and provenance attestations of installed packages, run this command from the root of the project that depends on `{{ npm_package_name }}`:
+
+```shell
+npm audit signatures
+```

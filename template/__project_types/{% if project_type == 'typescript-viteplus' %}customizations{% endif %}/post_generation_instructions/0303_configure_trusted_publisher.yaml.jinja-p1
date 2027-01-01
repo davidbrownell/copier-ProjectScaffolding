@@ -1,0 +1,32 @@
+title: Configure <code>npm</code> trusted publishing
+content: |
+  <p>Allow the GitHub Actions workflow to publish the package using <a href="https://docs.npmjs.com/trusted-publishers" target="_blank">trusted publishing</a>, which uses short-lived OIDC credentials rather than a stored token and generates <a href="https://docs.npmjs.com/generating-provenance-statements" target="_blank">provenance</a> for each release.</p>
+  <ol>
+    <li>Visit <a href="https://www.npmjs.com/package/{{ npm_package_name }}/access" target="_blank">https://www.npmjs.com/package/{{ npm_package_name }}/access</a>.</li>
+    <li>In the "Trusted Publisher" section, select "GitHub Actions".</li>
+    <li>
+      <p>Enter these values:</p>
+      <p>
+        <table>
+          <tr>
+            <th>Organization or user:</th>
+            <td><code>{{ github_username }}</code></td>
+          </tr>
+          <tr>
+            <th>Repository:</th>
+            <td><code>{{ github_repo_name }}</code></td>
+          </tr>
+          <tr>
+            <th>Workflow filename:</th>
+            <td><code>CICD.yml</code></td>
+          </tr>
+          <tr>
+            <th>Environment name:</th>
+            <td>&lt;leave empty&gt;</td>
+          </tr>
+        </table>
+      </p>
+    </li>
+    <li>If the configuration lists allowed actions, allow publishing (rather than only staging).</li>
+    <li>Save the configuration.</li>
+  </ol>

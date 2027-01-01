@@ -1,0 +1,2 @@
+| 2. Install [Vite+](https://viteplus.dev). | `curl -fsSL https://vite.plus \| bash` on macOS and Linux or <br/>`irm https://vite.plus/ps1 \| iex` on Windows | https://viteplus.dev/guide/ |
+| 3. Install dependencies and git hooks. | `vp install` | https://viteplus.dev/guide/package-management/install |

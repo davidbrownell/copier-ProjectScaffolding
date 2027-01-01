@@ -2,6 +2,7 @@
 
 import datetime
 import itertools
+import json
 import os
 import re
 import shutil
@@ -10,6 +11,7 @@ import sys
 import textwrap
 import threading
 
+from collections.abc import Mapping
 from pathlib import Path
 
 import copier
@@ -32,15 +34,19 @@ _PROJECT_TYPES_ROOT = _REPO_ROOT / "template" / "__project_types"
 
 _MINISIGN_KEY_FILENAMES = ["minisign_key.pub", "minisign_key.pri"]
 
-_GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock"]
+_GENERATED_FILENAMES = [*_MINISIGN_KEY_FILENAMES, "uv.lock", "pnpm-lock.yaml"]
 
 _PYPROJECT_ADDITIONS = "additions/pyproject.toml.jinja-p1"
 
 _PACKAGE_INIT_ADDITIONS = "additions/__init__.py.jinja-p1"
 
+_PACKAGE_JSON_ADDITIONS = "additions/package.json.jinja-p1"
+
 _PACKAGE_INIT_FILENAME = "src/myproject/__init__.py"
 
 _PYTHON_DATA = {"project_type": "python-uv", "sign_artifacts": True}
+
+_TYPESCRIPT_DATA = {"project_type": "typescript-viteplus"}
 
 # Derived from the template so that new project types are covered automatically. Directories that do not
 # follow the naming convention are reported by `TestProjectType.test_DirectoryNames` rather than failing
@@ -109,6 +115,24 @@ class TestGeneration:
             ),
             # python-uv projects also render the license in pyproject.toml
             pytest.param({"project_type": "python-uv", "license": "MIT"}, id="python-uv-license-MIT"),
+            pytest.param(
+                {"project_type": "typescript-viteplus", "license": "None"}, id="typescript-viteplus"
+            ),
+            pytest.param(
+                {
+                    "project_type": "typescript-viteplus",
+                    "license": "None",
+                    "npm_package_name": "@my-org/my.package",
+                    "node_versions": "24, 22",
+                    "default_branch": "release/v1.x",
+                },
+                id="typescript-viteplus-custom-values",
+            ),
+            # typescript-viteplus projects also render the license in package.json
+            pytest.param(
+                {"project_type": "typescript-viteplus", "license": "MIT"},
+                id="typescript-viteplus-license-MIT",
+            ),
         ],
     )
     def test_Files(self, tmp_path, snapshot, data):
@@ -602,6 +626,75 @@ class TestPythonQuestions:
 
 
 # ----------------------------------------------------------------------
+class TestTypeScriptQuestions:
+    def test_NotAskedForOtherProjectTypes(self, tmp_path):
+        output_dir = _Generate(tmp_path / "output", project_name="MyProject", project_type="none")
+
+        answers = (output_dir / ".copier-answers.yml").read_text(encoding="utf-8")
+
+        for name in ["npm_package_name", "node_versions", "node_versions_list"]:
+            assert f"\n{name}:" not in answers, name
+
+    @pytest.mark.parametrize(
+        ("project_name", "expected"),
+        [("MyProject", "myproject"), ("My--Project_Name", "my-project_name")],
+    )
+    def test_PackageNameDefault(self, tmp_path, project_name, expected):
+        output_dir = _Generate(tmp_path / "output", project_name=project_name, **_TYPESCRIPT_DATA)
+
+        assert f"\nnpm_package_name: {expected}\n" in (output_dir / ".copier-answers.yml").read_text(
+            encoding="utf-8"
+        )
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [
+            ("npm_package_name", "my.package_1-x"),
+            ("npm_package_name", "@my-org/my-package"),
+            ("npm_package_name", "a" * 214),
+            ("node_versions", "26"),
+            ("node_versions", "26,22 ,  24"),
+            ("node_versions", "24, 26,"),
+        ],
+    )
+    def test_Valid(self, tmp_path, name, value):
+        output_dir = _Generate(
+            tmp_path / "output", project_name="MyProject", **_TYPESCRIPT_DATA, **{name: value}
+        )
+
+        # Parsed because YAML quotes some of these values (such as scoped package names)
+        assert yaml.safe_load((output_dir / ".copier-answers.yml").read_text(encoding="utf-8"))[name] == value
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [
+            ("npm_package_name", ""),
+            ("npm_package_name", "My-Package"),
+            ("npm_package_name", "my package"),
+            ("npm_package_name", "-package"),
+            ("npm_package_name", "@my-org"),
+            ("npm_package_name", "@my-org/"),
+            ("npm_package_name", "my-package\n"),
+            ("npm_package_name", "a" * 215),
+            ("node_versions", ""),
+            ("node_versions", "v24"),
+            ("node_versions", "24.1"),
+            ("node_versions", "24; 26"),
+            ("node_versions", ",24"),
+            # Vite+ requires Node.js 22 or later
+            ("node_versions", "20, 24"),
+        ],
+    )
+    def test_Invalid(self, tmp_path, name, value):
+        output_dir = tmp_path / "output"
+
+        with pytest.raises(ValueError, match=f"Validation error for question '{name}'"):
+            _Generate(output_dir, project_name="MyProject", **_TYPESCRIPT_DATA, **{name: value})
+
+        assert not output_dir.exists()
+
+
+# ----------------------------------------------------------------------
 class TestPyproject:
     def test_ExistingContentPreserved(self, tmp_path, snapshot):
         content = _GenerateWithPyproject(
@@ -934,6 +1027,83 @@ class TestUvErrors:
 
 
 # ----------------------------------------------------------------------
+class TestPackageJson:
+    def test_ExistingContentPreserved(self, tmp_path, snapshot):
+        # An existing package.json prevents `vp create` from running, so only the additions change it
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        (output_dir / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "other",
+                    "description": "Preserved",
+                    "license": "MIT",
+                    "repository": {"type": "git", "directory": "preserved"},
+                    "scripts": {"custom": "preserved", "prepare": "replaced"},
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        _Generate(output_dir, project_name="MyProject", license="None", **_TYPESCRIPT_DATA)
+
+        assert _Normalize((output_dir / "package.json").read_text(encoding="utf-8")) == snapshot
+
+    def test_UpdatePreservesEdits(self, tmp_path, snapshot):
+        # Both the edit (description) and the template change (engines) are present
+        assert (
+            _Update(
+                tmp_path,
+                "package.json",
+                _PACKAGE_JSON_ADDITIONS,
+                ('"description": "A starter for creating a TypeScript package."', '"description": "Edited"'),
+                ('"node": ">=', '"node": ">=0.'),
+                _TYPESCRIPT_DATA,
+            )
+            == snapshot
+        )
+
+
+# ----------------------------------------------------------------------
+class TestVpErrors:
+    def test_VerifyError(self, tmp_path, capfd, monkeypatch):
+        # The version check is the first command that requires the registry
+        _SetTaskEnv(monkeypatch, "HTTPS_PROXY", "http://127.0.0.1:9")
+
+        output = _GenerateErrorOutput(capfd, tmp_path / "output", _REPO_ROOT, **_TYPESCRIPT_DATA)
+
+        assert (
+            "error: Setup error: Failed to fetch package metadata from https://registry.npmjs.org/vite-plus/latest: "
+            in output
+        )
+        assert "Creating Vite+ project..." not in output
+
+    def test_CreateError(self, tmp_path, capfd):
+        output_dir = tmp_path / "output"
+
+        # vp create cannot replace a directory with the file it writes
+        (output_dir / "pnpm-workspace.yaml").mkdir(parents=True)
+
+        output = _GenerateErrorOutput(capfd, output_dir, _REPO_ROOT, **_TYPESCRIPT_DATA)
+
+        assert "Failed to generate code: " in output
+        assert "Adding dev dependencies..." not in output
+
+    def test_CommandError(self, tmp_path, capfd):
+        output_dir = tmp_path / "output"
+        output_dir.mkdir()
+        (output_dir / "package.json").write_text(
+            json.dumps({"name": "myproject", "dependencies": {"missing": "file:/nonexistent"}}),
+            encoding="utf-8",
+        )
+
+        output = _GenerateErrorOutput(capfd, output_dir, _REPO_ROOT, **_TYPESCRIPT_DATA)
+
+        assert 'Could not install from "/nonexistent" as it does not exist.' in output
+        assert "Augmenting package.json..." not in output
+
+
+# ----------------------------------------------------------------------
 class TestGitRepository:
     def test_Initialized(self, tmp_path, project_type):
         output_dir = _Generate(
@@ -1027,6 +1197,9 @@ class TestPopulateContent:
 
     def test_PythonExcludedDirectory(self, tmp_path):
         _AssertExcluded(tmp_path, ".venv", project_type="python-uv")
+
+    def test_TypeScriptExcludedDirectory(self, tmp_path):
+        _AssertExcluded(tmp_path, "node_modules", project_type="typescript-viteplus")
 
     def test_ProjectTypeExcludedDirectories(self, tmp_path, project_type):
         template_dir = _CopyTemplate(tmp_path)
@@ -1386,7 +1559,8 @@ def _ReadFiles(output_dir: Path) -> dict[str, str]:
         if path.name in _GENERATED_FILENAMES
         else _Normalize(path.read_text(encoding="utf-8"))
         for path in sorted(output_dir.rglob("*"))
-        if path.is_file() and ".git" not in path.relative_to(output_dir).parts
+        # Installed dependencies are generated by the package manager rather than the template
+        if path.is_file() and not {".git", "node_modules"}.intersection(path.relative_to(output_dir).parts)
     }
 
 
@@ -1396,6 +1570,8 @@ def _Normalize(content: str) -> str:
         (r"^(Copyright(?: \([cC]\))?) \d{4} ", r"\1 <year> "),
         (r'^(requires = \["uv_build)[^"]+', r"\1<version>"),
         (r'^(\s+"[\w.-]+>=)[^"]+', r"\1<version>"),
+        (r'^(\s+"(?:[@\w./-]+": "\^|version": "))\d[^"]*', r"\1<version>"),
+        (r"^(\s+vite(?:-plus)?: (?:npm:@?[^@\s]+@)?)\S+", r"\1<version>"),
     ]:
         content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
 
@@ -1459,9 +1635,13 @@ def _GenerateWithPackageInit(tmp_path: Path, content: str | None) -> str:
 
 
 def _ReplaceAdditions(
-    template_dir: Path, old: str, new: str, additions_name: str = _PYPROJECT_ADDITIONS
+    template_dir: Path,
+    old: str,
+    new: str,
+    additions_name: str = _PYPROJECT_ADDITIONS,
+    project_type: str = "python-uv",
 ) -> None:
-    additions_filename = _GetProjectTypeRoot(template_dir, "python-uv") / additions_name
+    additions_filename = _GetProjectTypeRoot(template_dir, project_type) / additions_name
     content = additions_filename.read_text(encoding="utf-8")
 
     assert old in content
@@ -1474,12 +1654,13 @@ def _Update(
     additions_name: str,
     project_edit: tuple[str, str],
     template_edit: tuple[str, str],
+    data: Mapping[str, str | bool] = _PYTHON_DATA,
 ) -> str:
     # Update resolves the commit recorded in the answers, so the template must be committed
     template_dir = _CopyTemplate(tmp_path)
     _GitCommit(template_dir)
 
-    output_dir = _GeneratePython(tmp_path / "output", template_dir=template_dir)
+    output_dir = _Generate(tmp_path / "output", template_dir, project_name="MyProject", **data)
 
     project_filename = output_dir / filename
     project_filename.write_text(
@@ -1488,7 +1669,7 @@ def _Update(
     )
     _GitCommit(output_dir)
 
-    _ReplaceAdditions(template_dir, *template_edit, additions_name)
+    _ReplaceAdditions(template_dir, *template_edit, additions_name, str(data["project_type"]))
     _GitCommit(template_dir)
 
     copier.run_update(output_dir, vcs_ref="HEAD", defaults=True, overwrite=True, unsafe=True, quiet=True)
@@ -1523,6 +1704,11 @@ def _WriteHook(template_dir: Path, project_type: str, filename: str, content: st
 
     # Replaces the project type's own hook, which would otherwise render to the same file
     (project_type_root / f"{filename}.jinja-p1").unlink(missing_ok=True)
+
+    # A project type's cleanup may rely on content that its initialize hook creates (such as the Vite+ project
+    # that typescript-viteplus formats)
+    if filename == "initialize.py":
+        (project_type_root / "cleanup.py").unlink(missing_ok=True)
     (project_type_root / filename).write_text(textwrap.dedent(content), encoding="utf-8")
 
 

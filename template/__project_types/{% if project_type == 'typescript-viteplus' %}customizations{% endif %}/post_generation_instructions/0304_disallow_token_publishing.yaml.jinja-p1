@@ -1,0 +1,8 @@
+title: Disallow token-based publishing to <code>npm</code>
+content: |
+  <p>Require that every version of the package is published through trusted publishing or by a maintainer with two-factor authentication, so that a leaked token cannot be used to publish the package.</p>
+  <ol>
+    <li>Visit <a href="https://www.npmjs.com/package/{{ npm_package_name }}/access" target="_blank">https://www.npmjs.com/package/{{ npm_package_name }}/access</a>.</li>
+    <li>In the "Publishing access" section, select "Require two-factor authentication and disallow tokens".</li>
+    <li>Click the "Update Package Settings" button.</li>
+  </ol>

@@ -45,6 +45,12 @@ jobs:
                   python-version: ${{ matrix.python_version }}
                   enable-cache: true
 
+            # Required to generate typescript-viteplus projects
+            - name: Install Vite+
+              uses: voidzero-dev/setup-vp@v1.23.3
+              with:
+                  run-install: false
+
             - name: Run pre-commit scripts
               run: uv run pre-commit run --verbose
 
