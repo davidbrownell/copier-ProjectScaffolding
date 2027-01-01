@@ -196,7 +196,9 @@ def _PopulateContent(dm: DoneManager) -> None:
             directories[:] = [directory for directory in directories if root / directory not in excluded_roots]
 
             for filename in filenames:
-                if not filename.endswith(".jinja"):
+                # A distinct suffix rather than `.jinja` so that `.jinja` files the template does not own (such as
+                # the template's own source when it is applied to itself) are left untouched.
+                if not filename.endswith(".jinja-p2"):
                     continue
 
                 template_filename = root / filename

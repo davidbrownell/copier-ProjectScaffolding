@@ -115,6 +115,7 @@ all_questions_have_been_answered:
 # |
 # ----------------------------------------------------------------------
 _subdirectory: template
+_templates_suffix: .jinja-p1
 
 _tasks:
   - python __tools/initialize.py
