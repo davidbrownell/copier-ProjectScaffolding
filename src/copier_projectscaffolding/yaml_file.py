@@ -1,4 +1,4 @@
-"""YAML files that are part of Shared Content."""
+"""YAML files that are checked when they are read."""
 
 from typing import override
 lazy from pathlib import Path

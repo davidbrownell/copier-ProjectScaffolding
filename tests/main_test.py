@@ -37,6 +37,29 @@ def test_Help() -> None:
         Options:
           --version  Show the version and exit.
           --help     Show this message and exit.
+
+        Commands:
+          new  Create a project.
+        """)
+
+
+def test_HelpForNew() -> None:
+    result = CliRunner().invoke(app, ["new", "--help"], prog_name="copier-ProjectScaffolding")
+
+    assert result.exit_code == 0
+    assert result.output == dedent("""\
+        Usage: copier-ProjectScaffolding new [OPTIONS] {destination}
+
+          Create a project.
+
+        Arguments:
+          destination <path>  Directory to create the project in.  [required]
+
+        Options:
+          --data NAME=VALUE  Answer a question in advance. Can be repeated. Without a
+                             terminal, every question that has no default needs an
+                             answer.
+          --help             Show this message and exit.
         """)
 
 

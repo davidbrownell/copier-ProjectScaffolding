@@ -2,7 +2,7 @@
 
 | Status | Version | Requirements Version |
 |---|---|---|
-| Accepted | 0.5.0 | [0.9.0](REQUIREMENTS.md) |
+| Accepted | 0.6.0 | [0.9.0](REQUIREMENTS.md) |
 
 This document describes how the System meets its [requirements](REQUIREMENTS.md). It is written for Maintainers and Customization Authors. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
@@ -181,12 +181,14 @@ Copier has no built-in way to offer choices from separately installed packages, 
 
 | Used in | Function | Result |
 |---|---|---|
-| `choices` of a question | `options(kind)` | The Options of that kind, from the System and from Plugins |
-| `validator` of a question | `combination_error(...)`, `destination_error(...)` | An error message, or nothing |
+| `choices` of a question | `options(kind)` | The Options of that kind, from the System and from Plugins. One that conflicts with an earlier answer is disabled, with a message that names both. |
+| `validator` of a question | `destination_error(...)` | An error message, or nothing |
 | Template file name | `files()` | Every file to create, with its path and content. While questions are being asked, it supplies the shared answers to the Command and returns no files. |
 | Answers file | `used_plugins()` | Plugins that supplied a chosen Option |
 
-`template/` therefore contains only the answers file and one file whose name uses Copier's `yield` tag to produce every other file.
+`template/` therefore contains only the answers file and one file whose name uses Copier's `yield` tag to produce every other file. The name of the answers file also calls `files()`, because Copier can render the two in either order.
+
+Conflicts are part of `choices` because Copier does not use the `validator` of a question when the Developer selects from a list.
 
 The composer builds the file list as follows:
 
@@ -268,14 +270,24 @@ sequenceDiagram
     M->>D: Location of the Setup Guide
 ```
 
-- **Shared questions.** SCM, Forge, and Language, then license, Project name, description, author name, and contact email. If there is a Forge, the account that will own the repository is also requested; this is a shared question because every Forge and several shared documents need it. Every question has a validator whose message states the accepted format. None asks for a secret ([NFR-001](REQUIREMENTS.md#nfr-001)). The three Option questions have no default, so unattended use must supply them, and any question from an Option class that has no default.
+- **Shared questions.** SCM, Forge, and Language, then license, Project name, description, author name, and contact email. If there is a Forge, the account that will own the repository is also requested; this is a shared question because every Forge and several shared documents need it. Every question has a validator whose message states the accepted format. None asks for a secret ([NFR-001](REQUIREMENTS.md#nfr-001)). The three Option questions have no default, so unattended use must supply them, and any question from an Option class that has no default. `--data <name>=<value>` supplies an answer; a name that matches no question is an error. Without a terminal, the Command uses the default of every other question instead of asking.
 - **Repository detection.** The composer searches the destination and its parents for the markers of every SCM and uses the nearest match. A different SCM from the one chosen is an error ([R-008](REQUIREMENTS.md#r-008)). A missing SCM program is also an error at this stage.
 - **Initialization.** The Command runs the SCM's initialize command after Copier finishes, and only if no repository was found. Copier tasks are not used because Copier would also run them in the temporary copies it makes during an Update.
 - **Existing files.** Copier asks before overwriting each one and continues if the Developer declines ([R-010](REQUIREMENTS.md#r-010)).
 
 Copier is an implementation detail. Running `copier copy` or `copier update` directly on this repository is not supported, because it skips the Command's checks and does not supply Plugin versions.
 
-The Command normally uses the tag of this repository that matches its own version. Two options, `--source` and `--ref`, select another repository or local checkout and a commit in it. They are for developing the System and are omitted from `--help`. An unreleased Command, whose version is `0.0.0`, has no matching tag and requires `--source`.
+The Command finds the template from its own location:
+
+| Command | Template |
+|---|---|
+| Running from a checkout of this repository | That checkout, including changes that are not committed |
+| Installed from a published package | The tag of this repository that matches the Command's version |
+| Installed from a package that was not released, whose version is `0.0.0` | None; `--source` is required |
+
+A checkout is recognized by the `copier.yml` beside the Command, which packages do not contain. Two options, `--source` and `--ref`, select another repository or local checkout and a commit in it. They are for developing the System and are omitted from `--help`. A `--source` URL cannot contain credentials, because Copier writes it to the answers file ([NFR-002](REQUIREMENTS.md#nfr-002)).
+
+The Command requires git for every SCM, because Copier uses it to read the template and to record its version.
 
 ### Questions from Option classes
 
@@ -444,7 +456,7 @@ The Setup Guide is one HTML file, `SETUP.html`, assembled from the `setup.*` Ext
 
 - **Opened locally.** The Command displays the file's location when Generation finishes, and the Developer opens it in a browser. GitHub and GitLab show the source of HTML files instead of the page, so it is not intended to be read there.
 - **Self-contained.** Styles are inside the file. It loads no scripts, fonts, or images from elsewhere, and works without a network connection.
-- **Escaped.** The composer escapes the Developer's answers in files and Extension Point content whose names end with `.html`, so a Project name containing `&` or `<` displays correctly.
+- **Escaped.** The composer escapes the Developer's answers in files and Extension Point content whose names end with `.html`, so a description containing `&` or `<` displays correctly.
 - **Accessible.** The shared page and step macro supply the language, headings in order, landmarks, and sufficient contrast, so Options do not each have to ([NFR-004](REQUIREMENTS.md#nfr-004)).
 
 No other document links to `SETUP.html`, so a Developer can delete it when finished. Copier does not recreate deleted files during an Update.

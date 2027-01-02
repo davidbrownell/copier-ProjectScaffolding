@@ -1,0 +1,31 @@
+_subdirectory: src/copier_projectscaffolding/template
+_jinja_extensions:
+  - copier_projectscaffolding.copier_extension.ComposerExtension
+
+# `options` rejects a choice that conflicts with an earlier one. Copier does not use the `validator` of a
+# question when a Developer selects from a list.
+scm:
+  type: str
+  help: Which source control system will the project use?
+  choices: "{{ options('scm') | to_json }}"
+
+forge:
+  type: str
+  help: Where will the repository be hosted?
+  choices: "{{ options('forge') | to_json }}"
+
+language:
+  type: str
+  help: Which programming language will the project use?
+  choices: "{{ options('language') | to_json }}"
+
+project_name:
+  type: str
+  help: What is the name of the project? (Start with a letter, then use letters, digits, '-', or '_')
+  # Copier stops without asking if the default is invalid, so a folder name must meet the same rule as an answer.
+  default: >-
+    {% if _folder_name | regex_search('\\A[A-Za-z][A-Za-z0-9_-]*\\Z') %}{{ _folder_name }}{% else %}{{ UNSET }}{% endif %}
+  validator: >-
+    {% if not project_name | regex_search('\\A[A-Za-z][A-Za-z0-9_-]*\\Z') %}
+    Enter a letter followed by zero or more letters, digits, '-', or '_'.
+    {% endif %}

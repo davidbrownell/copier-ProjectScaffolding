@@ -1,0 +1,2 @@
+"*.bat": The Windows command processor can misread labels in files that use `\n`.
+"*.cmd": The Windows command processor can misread labels in files that use `\n`.

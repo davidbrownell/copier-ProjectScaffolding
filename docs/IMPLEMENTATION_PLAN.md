@@ -2,7 +2,7 @@
 
 | Status | Architecture Version | Requirements Version |
 |---|---|---|
-| Accepted | [0.5.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
+| Accepted | [0.6.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
 
 This plan divides the [architecture](ARCHITECTURE.md) into 22 pull requests (PRs), numbered 1 to 21 with one addition (4a), plus small follow-up PRs that apply the template to this repository. It is written for Maintainers. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
@@ -22,7 +22,7 @@ This plan divides the [architecture](ARCHITECTURE.md) into 22 pull requests (PRs
 | [3](#pr-3-option-manifests) | Option manifests | 1, 2 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/39) |
 | [4](#pr-4-composer) | Composer | 3 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/40) |
 | [4a](#pr-4a-option-classes) | Option classes | 4 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/42) |
-| [5](#pr-5-first-generation) | First Generation | 4a | M | 1 | - |
+| [5](#pr-5-first-generation) | First Generation | 4a | M | 1 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/43) |
 | [6](#pr-6-project-details-and-licenses) | Project details and licenses | 5 | M | 1 | - |
 | [7](#pr-7-repositories-and-existing-files) | Repositories and existing files | 5 | M | 1 | - |
 | [8](#pr-8-community-documents) | Community Documents | 6 | M | 1 | - |
@@ -71,7 +71,8 @@ A prototype using Copier 9.19.3 confirmed the central design: the root stub, Opt
 | Copier calls `files()` three times for each rendering. | The composer must reuse its result (PR 5). |
 | A prototype using pluggy 1.7.0 loaded two versions of one Plugin together: the installed one through its entry point, and an older one from another directory. Each had its own `PluginManager` and module name. | Option classes can be used in Updates (PRs 4a, 13, and 17). |
 | Copier cannot ask questions that are not in `copier.yml`. A prototype using Copier 9.19.3 ran Copier once with `pretend` to ask, and again to generate. The first pass wrote nothing. In an Update that added an answer, each rendering received its own answers and a local edit survived. | Option classes can ask questions (PRs 6 and 13). |
-| A Developer's git settings can break tests. Creating tags failed on a computer configured to sign them. | Tests use their own git configuration (PR 5). |
+| A Developer's git settings can break tests. Creating tags failed on a computer configured to sign them. | Tests use their own git configuration (PR 5). It must also be set in plumbum, which Copier uses to run git, because plumbum copies the environment when it is imported. |
+| Copier does not use the `validator` of a question when the Developer selects from a list. | `options` disables conflicting choices (PR 5). |
 | The `uv` 0.14.0 program contains GitLab identity token names, although its documentation does not mention GitLab. This suggests that `uv publish` supports Trusted Publishing there, but does not prove it. | PR 19 begins by testing it. |
 
 ## Pull Requests
@@ -85,7 +86,7 @@ Changes only documentation: the architecture, and this plan. It comes first beca
 | Every file under `files/` has the suffix `.jinja`, which the composer removes. A file without it is an error. | Prevents `AutoGitSemVer.yaml`, `.gitignore`, `.gitattributes`, `pyproject.toml`, and test files from affecting this repository. |
 | Paths under `files/` are rendered as templates, as content is. | The Python package directory is named after the Project. |
 | `release.published` prints `true` or `false`. Any other result, or a failing exit code, fails the Release. | The architecture requires "could not find out" to be distinct. Exit codes cannot do this reliably, because an unhandled Python error exits with 1. |
-| The command has undocumented `--source` and `--ref` options, naming a repository or local checkout and a commit in it. An unreleased command (version `0.0.0`) requires `--source`. | Needed for development, for every test that generates a Project, and to apply the template to this repository. |
+| The command has undocumented `--source` and `--ref` options, naming a repository or local checkout and a commit in it. An unreleased command (version `0.0.0`) requires `--source`; since PR 5, only when it is not running from a checkout. | Needed for development, for every test that generates a Project, and to apply the template to this repository. |
 
 **Done when:** the architecture contains the amendments and its version is increased.
 
@@ -154,19 +155,20 @@ The first version that produces a Project: git, no Forge, no Language.
 
 - Root `copier.yml`, its counterpart under `src/`, and `template/`. The root file is added to `src/AutoGitSemVer.yaml`, because it affects the package.
 - The Jinja extension that connects the composer to Copier.
-- `new`, with the three Option questions, the Project name, `--source`, and `--ref`.
+- `new`, with the three Option questions, the Project name, `--data`, `--source`, and `--ref`. A command running from a checkout uses that checkout, so `--source` is needed only to select another.
+- The [pass that only asks](ARCHITECTURE.md#questions-from-option-classes), so that every answer and the source are checked before anything is written.
 - The git, no Forge, and no Language classes, loaded from the checkout that Copier makes, with a minimal README and `.gitattributes`.
 - `line-endings.yml` in Shared Content, and the `crlf_patterns` variable, from which `.gitattributes` lists the exceptions to `\n`.
 - A test that each included class gives the same result when called again.
 - Package configuration that excludes the template and content, including the included classes, and a test of the built package.
 - The expected output and output rules tests, which find Valid Combinations from the Option classes. Each test process has its own git configuration and `COPIER_CACHE_DIR`.
 
-**Done when:** `new --source . my-project` creates the expected files on each operating system, git checks out a file that matches `crlf_patterns` with `\r\n` and others with `\n`, and an error in an Option leaves the destination unchanged.
+**Done when:** `new my-project`, run from a checkout, creates the expected files on each operating system, git checks out a file that matches `crlf_patterns` with `\r\n` and others with `\n`, and an error in an Option leaves the destination unchanged.
 
 ### PR 6: Project details and licenses
 
 - Shared questions for license, description, author name, and contact email. Each validator states the accepted format.
-- [Questions from Option classes](ARCHITECTURE.md#questions-from-option-classes): `GetQuestions`, the `Question` type, the pass that only asks, and `option_answers`. Test Options ask them until an included Option needs one.
+- [Questions from Option classes](ARCHITECTURE.md#questions-from-option-classes): `GetQuestions`, the `Question` type, and `option_answers`. Test Options ask them until an included Option needs one.
 - One file for each license in [R-004](REQUIREMENTS.md#r-004).
 
 The repository account question is added in PR 11, with the first Forge that needs it.

@@ -106,10 +106,14 @@ class Option:
     description: Description
 
     # ----------------------------------------------------------------------
-    def DeclaresWorksWith(self, other: Option) -> bool:
-        """Return True if this Option declares that it works with the other."""
+    def WorksWith(self, other: Option) -> bool:
+        """Return True if either Option declares that it works with the other."""
 
-        return other.description.id in self.description.works_with.get(other.description.kind, [])
+        # One declaration is enough, so that a new Option never requires an edit to an existing one.
+        return any(
+            b.description.id in a.description.works_with.get(b.description.kind, [])
+            for a, b in ((self, other), (other, self))
+        )
 
     # ----------------------------------------------------------------------
     def GetTemplates(self, method: Literal["GetFiles", "GetExtensions"], context: Context) -> list[Template]:
@@ -147,12 +151,7 @@ class Combination:
     def FindConflicts(self) -> list[tuple[Option, Option]]:
         """Return the pairs that cannot be used together; a Valid Combination has none."""
 
-        # One declaration is enough, so that a new Option never requires an edit to an existing one.
-        return [
-            (a, b)
-            for a, b in combinations(self.options, 2)
-            if not (a.DeclaresWorksWith(b) or b.DeclaresWorksWith(a))
-        ]
+        return [(a, b) for a, b in combinations(self.options, 2) if not a.WorksWith(b)]
 
 
 # ----------------------------------------------------------------------

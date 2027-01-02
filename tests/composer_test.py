@@ -126,6 +126,17 @@ def test_ExtensionContentIsSorted(content: Path) -> None:
     assert _Compose(content, "beta", "none", "none")[0] == File("SETUP.html", "<h1>demo</h1>\n1\n2\n")
 
 
+def test_LineEndingPatternsInPathAndExtensionContent(content: Path) -> None:
+    beta = content / "options" / "scm" / "beta"
+    Override(beta, "GetFiles", "[Template('[[= crlf_patterns | length =]].txt', '')]")
+    Override(beta, "GetExtensions", "[Template('setup.steps/1.txt', '[[= crlf_patterns | join(\" \") =]]')]")
+
+    files = _Compose(content, "beta", "none", "none")
+
+    assert files[0] == File("SETUP.html", "<h1>demo</h1>\n*.cmd run.bat\n")
+    assert files[2] == File("2.txt", "")
+
+
 def test_AnswersAreEscapedOnlyInHtml(content: Path) -> None:
     extensions = content / "options" / "scm" / "beta" / "extensions"
     _Write(extensions / "setup.steps" / "1.html", "<p>[[= project_name =]]</p>\n")
