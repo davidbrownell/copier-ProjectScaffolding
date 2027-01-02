@@ -2,14 +2,14 @@
 
 | Status | Architecture Version | Requirements Version |
 |---|---|---|
-| Accepted | [0.4.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
+| Accepted | [0.5.0](ARCHITECTURE.md) | [0.9.0](REQUIREMENTS.md) |
 
-This plan divides the [architecture](ARCHITECTURE.md) into 21 pull requests (PRs), plus small follow-up PRs that apply the template to this repository. It is written for Maintainers. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
+This plan divides the [architecture](ARCHITECTURE.md) into 22 pull requests (PRs), numbered 1 to 21 with one addition (4a), plus small follow-up PRs that apply the template to this repository. It is written for Maintainers. Capitalized terms are defined in the [requirements terminology](REQUIREMENTS.md#terminology).
 
 ## Approach
 
 - **Every PR leaves `main` working.** All tests pass on Linux, macOS, and Windows, and every Option that is offered is usable. An Option does not appear until its PR adds it.
-- **Nothing is published until PR 21.** Versions are tagged from PR 2, but a tag alone is not a release. The first published version makes the directory format, composer functions, variable names, and answers file [permanent](ARCHITECTURE.md#compatibility-obligations). Until then, they can change freely.
+- **Nothing is published until PR 21.** Versions are tagged from PR 2, but a tag alone is not a release. The first published version makes the interface of Option classes, composer functions, variable names, and answers file [permanent](ARCHITECTURE.md#compatibility-obligations). Until then, they can change freely.
 - **Generation works from PR 5.** Later PRs add to a working command, so each can be reviewed by generating a Project.
 - **Tests arrive with the behavior they check.** Each PR also adds stored copies for its new output. Review the source first; the stored copies show its effect.
 
@@ -21,7 +21,8 @@ This plan divides the [architecture](ARCHITECTURE.md) into 21 pull requests (PRs
 | [2](#pr-2-package-and-tests-for-each-change) | Package, and tests for each change | - | M | 0 | Done |
 | [3](#pr-3-option-manifests) | Option manifests | 1, 2 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/39) |
 | [4](#pr-4-composer) | Composer | 3 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/40) |
-| [5](#pr-5-first-generation) | First Generation | 4 | M | 1 | - |
+| [4a](#pr-4a-option-classes) | Option classes | 4 | M | 0 | - |
+| [5](#pr-5-first-generation) | First Generation | 4a | M | 1 | - |
 | [6](#pr-6-project-details-and-licenses) | Project details and licenses | 5 | M | 1 | - |
 | [7](#pr-7-repositories-and-existing-files) | Repositories and existing files | 5 | M | 1 | - |
 | [8](#pr-8-community-documents) | Community Documents | 6 | M | 1 | - |
@@ -68,6 +69,8 @@ A prototype using Copier 9.19.3 confirmed the central design: the root stub, Opt
 | A nested `AutoGitSemVer.yaml` hides the files beside it from the System's own version. In a test, a change to sample code next to such a file left the version at `0.1.1`; after renaming the nested file, the same change produced `0.1.2`. As designed, changes to the Python sample code would never be released. | PR 1 changes the directory format. |
 | The command requests the tag that matches its own version, but a command that is not built from a tag has no matching version. | PR 1 defines a way to use a local checkout. |
 | Copier calls `files()` three times for each rendering. | The composer must reuse its result (PR 5). |
+| A prototype using pluggy 1.7.0 loaded two versions of one Plugin together: the installed one through its entry point, and an older one from another directory. Each had its own `PluginManager` and module name. | Option classes can be used in Updates (PRs 4a, 13, and 17). |
+| Copier cannot ask questions that are not in `copier.yml`. A prototype using Copier 9.19.3 ran Copier once with `pretend` to ask, and again to generate. The first pass wrote nothing. In an Update that added an answer, each rendering received its own answers and a local edit survived. | Option classes can ask questions (PRs 6 and 13). |
 | A Developer's git settings can break tests. Creating tags failed on a computer configured to sign them. | Tests use their own git configuration (PR 5). |
 | The `uv` 0.14.0 program contains GitLab identity token names, although its documentation does not mention GitLab. This suggests that `uv publish` supports Trusted Publishing there, but does not prove it. | PR 19 begins by testing it. |
 
@@ -100,11 +103,13 @@ Changes only documentation: the architecture, and this plan. It comes first beca
 
 ### PR 3: Option manifests
 
+[PR 4a](#pr-4a-option-classes) replaces the manifests with classes. The checks, and the rules for Valid Combinations, remain.
+
 - Load and check `option.yml`, including `format`. Errors name the file and key.
 - Find the Options under a given directory, and reject two with the same kind and id.
 - Decide whether a Combination is valid, and list all Valid Combinations.
 
-This PR is Python code with no dependency on Copier. Tests use small Option directories under `tests/`. The `validation` and `release` keys are added by the PRs that first use them (10 and 14).
+This PR is Python code with no dependency on Copier. Tests use small Option directories under `tests/`.
 
 **Done when:** a test covers each manifest error, and compatibility declared by either side is accepted while an undeclared pair is rejected ([R-028](REQUIREMENTS.md#r-028)).
 
@@ -119,6 +124,30 @@ This PR also has no dependency on Copier.
 
 **Done when:** tests cover ordering ([R-027](REQUIREMENTS.md#r-027)), line endings ([R-032](REQUIREMENTS.md#r-032)), escaping, and each error, and show that an unchosen Option is never read ([R-009](REQUIREMENTS.md#r-009)).
 
+### PR 4a: Option classes
+
+Replaces `option.yml` with [Option classes](ARCHITECTURE.md#option-classes) managed by pluggy. It comes before PR 5 so that no included Option is written in the old format.
+
+- `plugin_api.py`: the three base classes, `Context`, `Template`, and the `GetPlugin` hook. `GetQuestions`, `GetValidation`, and `GetRelease` are added by the PRs that first use them (6, 10, and 14).
+- Load the Option packages under a given directory, import each under a unique name, and register it with a `PluginManager`. Entry points are added in PR 16.
+- Check the results of each class with the schemas from PR 3. Errors name the class and method instead of the file and key.
+- The composer gets templates from `GetFiles` and `GetExtensions`. Their default methods use the file search from PR 4.
+- Apply Ruff, ty, and coverage to Option packages.
+
+It also replaces or removes these parts of PRs 3 and 4, by editing them instead of reverting the commits, because most of that work remains:
+
+| Committed work | Change |
+|---|---|
+| `option.yml`, with its `format` and `files_when` keys | Removed, including the code in the composer that applies `files_when`. |
+| Manifest models, and the functions that find and load them | The models check the results of methods instead of the keys of a file. The functions load classes. |
+| Test Options under `tests/options/` | Converted to classes. |
+| Tests of the YAML loader, such as repeated keys and invalid values | Kept, but moved to `extension-points.yml` or `line-endings.yml`, which still use the loader. They currently use `option.yml`. |
+| Comments that describe manifests, or the sandbox as protection from Plugin code | Corrected. |
+
+Rules for Valid Combinations, Extension Points, rendering, path checks, and line endings do not change. The files in `docs/changes` for PRs 3 and 4 also remain, as a record of what those PRs did.
+
+**Done when:** the behavior covered by the tests of PRs 3 and 4 is still covered, except for the removed keys; tests cover an invalid result, an exception, a package that cannot be imported, and a package without the hook; two versions of one Option can be loaded together; and the content methods of an unchosen Option are never called ([R-009](REQUIREMENTS.md#r-009)).
+
 ### PR 5: First Generation
 
 The first version that produces a Project: git, no Forge, no Language.
@@ -126,20 +155,23 @@ The first version that produces a Project: git, no Forge, no Language.
 - Root `copier.yml`, its counterpart under `src/`, and `template/`. The root file is added to `src/AutoGitSemVer.yaml`, because it affects the package.
 - The Jinja extension that connects the composer to Copier.
 - `new`, with the three Option questions, the Project name, `--source`, and `--ref`.
-- The git, no Forge, and no Language Options, with a minimal README and `.gitattributes`.
-- Package configuration that excludes the template and content, and a test of the built package.
-- The expected output and output rules tests, which find Valid Combinations from the manifests. Each test process has its own git configuration and `COPIER_CACHE_DIR`.
+- The git, no Forge, and no Language classes, loaded from the checkout that Copier makes, with a minimal README and `.gitattributes`.
+- `line-endings.yml` in Shared Content, and the `crlf_patterns` variable, from which `.gitattributes` lists the exceptions to `\n`.
+- A test that each included class gives the same result when called again.
+- Package configuration that excludes the template and content, including the included classes, and a test of the built package.
+- The expected output and output rules tests, which find Valid Combinations from the Option classes. Each test process has its own git configuration and `COPIER_CACHE_DIR`.
 
-**Done when:** `new --source . my-project` creates the expected files on each operating system, and an error in an Option leaves the destination unchanged.
+**Done when:** `new --source . my-project` creates the expected files on each operating system, git checks out a file that matches `crlf_patterns` with `\r\n` and others with `\n`, and an error in an Option leaves the destination unchanged.
 
 ### PR 6: Project details and licenses
 
-- Questions for license, description, author name, and contact email. Each validator states the accepted format.
+- Shared questions for license, description, author name, and contact email. Each validator states the accepted format.
+- [Questions from Option classes](ARCHITECTURE.md#questions-from-option-classes): `GetQuestions`, the `Question` type, the pass that only asks, and `option_answers`. Test Options ask them until an included Option needs one.
 - One file for each license in [R-004](REQUIREMENTS.md#r-004).
 
 The repository account question is added in PR 11, with the first Forge that needs it.
 
-**Done when:** each invalid answer is rejected with the destination unchanged ([R-005](REQUIREMENTS.md#r-005)), and each license matches its published text ([R-012](REQUIREMENTS.md#r-012)).
+**Done when:** each invalid answer, including one to a question from an Option class, is rejected with the destination unchanged ([R-005](REQUIREMENTS.md#r-005)); only the chosen Options ask questions; two Options can use the same question name; and each license matches its published text ([R-012](REQUIREMENTS.md#r-012)).
 
 ### PR 7: Repositories and existing files
 
@@ -175,9 +207,10 @@ A test SCM supplies the second SCM until PR 15.
 
 - Sample code, its test, `pyproject.toml`, and `src/AutoGitSemVer.yaml` when git is used.
 - Contributions to `DEVELOPMENT`, the README, ignore patterns, and the Setup Guide.
-- The `validation` section of the manifest, including `when`.
+- `GetValidation`, with the `Validation` and `Step` types.
+- The Python class, which omits AutoGitSemVer's file and step when the SCM is not git.
 - `docs/development-tools.md`, with a test that every Development Tool has an entry.
-- The Python Project test. It runs the steps listed in the manifest, so the steps that a Forge will run are tested before any Forge exists.
+- The Python Project test. It runs the steps that `GetValidation` returns, so the steps that a Forge will run are tested before any Forge exists.
 
 The Python Project test runs as separate workflow jobs, because it installs tools and is slower than the others.
 
@@ -191,8 +224,8 @@ Content for an SCM that AutoGitSemVer does not support, where the Developer chan
 
 ### PR 11: GitHub Validation
 
-- The GitHub Option: manifest, repository account question, issue and change proposal templates, and Setup Guide steps.
-- A workflow with the Documents job and, where there is a Language, the Language job built from `validation`.
+- The GitHub Option: class, repository account question, issue and change proposal templates, and Setup Guide steps.
+- A workflow with the Documents job and, where there is a Language, the Language job built from the result of `GetValidation`.
 
 **Done when:** the test SCM with GitHub is rejected, and the generated workflow passes a workflow linter.
 
@@ -215,18 +248,18 @@ Anything else that has to be edited by hand is probably a fault in the template.
 
 ### PR 13: Update
 
-- `update`, for included Options, with refusal of Projects that do not use git.
-- Tests that create a temporary repository with two tagged versions of the template.
+- `update`, for included Options, with refusal of Projects that do not use git, or whose answers file records a different source for the System.
+- Tests that create a temporary repository with two tagged versions of the template, with different versions of an Option class.
 - The first follow-up PR, which updates this repository from the commit recorded in PR 12.
 
-**Done when:** changes arrive, edits survive, earlier answers are reused, `\r\n` in an edited file causes no conflict, and a Project that uses the test SCM is refused and unchanged ([R-022](REQUIREMENTS.md#r-022) to [R-024](REQUIREMENTS.md#r-024)).
+**Done when:** changes arrive, including one made only in an Option class, edits survive, earlier answers are reused, including those to questions from Option classes, only new or invalid ones are requested, `\r\n` in an edited file causes no conflict, and a Project that uses the test SCM is refused and unchanged ([R-022](REQUIREMENTS.md#r-022) to [R-024](REQUIREMENTS.md#r-024)).
 
 ### PR 14: GitHub Release
 
-- The `release` section of the manifest, and Python's steps, including the `published` command.
+- `GetRelease`, with the `Release` and `Token` types, and Python's steps, including the `published` command.
 - The Release job, which alone has access to identity tokens.
 - Setup Guide steps for registering with PyPI and protecting the main branch, and README instructions for verifying a signature.
-- The test that every entry in `release.secrets` has a Setup Guide step ([R-017](REQUIREMENTS.md#r-017)).
+- The test that every entry in the `secrets` of a `Release` has a Setup Guide step ([R-017](REQUIREMENTS.md#r-017)).
 
 Between PRs 11 and 14, a GitHub Project has Validation but no Release. Its documents must not mention one until this PR.
 
@@ -236,7 +269,7 @@ Between PRs 11 and 14, a GitHub Project has Validation but no Release. Its docum
 
 ### PR 15: Mercurial
 
-- The Mercurial Option: manifest, `.hgignore`, and its contributions to the documents and Setup Guide.
+- The Mercurial Option: class, `.hgignore`, and its contributions to the documents and Setup Guide.
 - Installation of Mercurial in the test workflow.
 - The rejection of Mercurial with GitHub ([R-003](REQUIREMENTS.md#r-003)).
 
@@ -246,16 +279,16 @@ This is the first check of the claim that an Option needs no edits elsewhere. If
 
 ### PR 16: Plugins
 
-- Find Plugins through their entry points, and offer their Options.
+- Load Plugins through pluggy's entry point support, and offer their Options alongside the included ones.
 - Record the source and version of each Plugin used in the answers file.
-- The extension test: a test SCM, Forge, and Language work both as included Options and as Plugins, from the same directories.
+- The extension test: a test SCM, Forge, and Language work both as included Options and as Plugins, from the same packages.
 
-**Done when:** [R-025](REQUIREMENTS.md#r-025) and [R-026](REQUIREMENTS.md#r-026) are covered, and a duplicate Option is an error that names both sources.
+**Done when:** [R-025](REQUIREMENTS.md#r-025) and [R-026](REQUIREMENTS.md#r-026) are covered, and a duplicate Option is an error that names both sources. A Plugin that cannot be loaded is an error that names it.
 
 ### PR 17: Update with Plugins
 
-- Refuse an Update when a recorded Plugin is missing, or older than the recorded version.
-- Obtain the recorded version with `uv pip install --target` when it differs from the installed one.
+- Refuse an Update when a recorded Plugin is missing, is installed from a different source, or is older than the recorded version.
+- Obtain the recorded version with `uv pip install --target` when it differs from the installed one, and load its classes into the `PluginManager` of the old rendering.
 
 **Done when:** tests cover a new Plugin version with an unchanged System version, both changing together, and each refusal ([R-029](REQUIREMENTS.md#r-029)). Test Plugins are built locally, so no package registry is needed.
 
@@ -282,10 +315,10 @@ Begin by testing `uv publish` with Trusted Publishing in a gitlab.com test proje
 
 ### PR 20: Customization instructions
 
-- `CUSTOMIZATION.md`, covering an SCM, a Forge, and a Language, each in the System and as a Plugin.
+- `CUSTOMIZATION.md`, covering an SCM, a Forge, and a Language, each in the System and as a Plugin. It lists every method of the base classes, and states that methods must be repeatable and which imports are allowed.
 - A test that every Extension Point is listed with its location and purpose.
 
-Writing this before the first version gives a final review of the directory format while it can still change.
+Writing this before the first version gives a final review of the Option class interface while it can still change.
 
 **Done when:** [R-030](REQUIREMENTS.md#r-030) is met, and a person who did not write the instructions can add an Option by following them.
 
@@ -314,13 +347,16 @@ Made on 2027-01-01.
 | The amendments in PR 1 are accepted. | The first corrects a fault; the others fill gaps. |
 | This repository and the published package are both named `copier-ProjectScaffolding`. | The repository's address is recorded in every Generated Project and read by every Update, so it should not change after the first version. |
 | The first version waits for GitLab. | GitLab is the only included check that the Language contract is neutral, and the contract becomes permanent once published. |
+| Every Option is a class that can contain code, managed by pluggy. This replaces the manifests from PR 3. | One dynamic mechanism supplies the data and files of both included Options and Plugins. |
+| Option classes can ask their own questions. | A Plugin may need information that the shared questions do not request. |
 
 ## Requirements Coverage
 
 | PR | Requirements completed |
 |---|---|
 | 2 | NFR-005, with the ruleset |
-| 4 | R-009, R-027 |
+| 4 | R-027 |
+| 4a | R-009 |
 | 5 | R-001 |
 | 6 | R-004, R-005, R-012 |
 | 7 | R-007, R-008, R-010 |
