@@ -21,7 +21,7 @@ This plan divides the [architecture](ARCHITECTURE.md) into 22 pull requests (PRs
 | [2](#pr-2-package-and-tests-for-each-change) | Package, and tests for each change | - | M | 0 | Done |
 | [3](#pr-3-option-manifests) | Option manifests | 1, 2 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/39) |
 | [4](#pr-4-composer) | Composer | 3 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/40) |
-| [4a](#pr-4a-option-classes) | Option classes | 4 | M | 0 | - |
+| [4a](#pr-4a-option-classes) | Option classes | 4 | M | 0 | [Done](https://github.com/davidbrownell/copier-ProjectScaffolding/pull/42) |
 | [5](#pr-5-first-generation) | First Generation | 4a | M | 1 | - |
 | [6](#pr-6-project-details-and-licenses) | Project details and licenses | 5 | M | 1 | - |
 | [7](#pr-7-repositories-and-existing-files) | Repositories and existing files | 5 | M | 1 | - |

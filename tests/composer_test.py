@@ -1,6 +1,7 @@
 import errno
 import os
 import shutil
+import sys
 
 from pathlib import Path
 from textwrap import dedent
@@ -9,7 +10,7 @@ import pytest
 
 from copier_projectscaffolding.composer import Compose, File
 from copier_projectscaffolding.content_error import ContentError
-from copier_projectscaffolding.options import Combination, Kind, LoadOption
+from tests.option_package import Append, GetCombination, Override
 
 
 @pytest.fixture
@@ -52,23 +53,77 @@ def test_FileIsOmittedWhenConditionIsNotMet(content: Path) -> None:
     assert paths == ["SETUP.html", "guide.md", "src/demo/main.txt"]
 
 
-@pytest.mark.parametrize(("language", "expected"), [("typed", True), ("none", False)])
-def test_ConditionsForSeveralKindsMustAllBeMet(content: Path, language: str, *, expected: bool) -> None:
-    beta = content / "options" / "scm" / "beta"
-    _Write(beta / "files" / "a.txt.jinja", "")
-    _AddCondition(beta, "{a.txt.jinja: {forge: [none], language: [typed]}}")
+def test_ClassReceivesContext(content: Path) -> None:
+    Override(
+        content / "options" / "scm" / "beta",
+        "GetFiles",
+        "[Template('a.txt', ' '.join("
+        "[context.answers['project_name'], context.scm, context.forge, context.language]))]",
+    )
 
-    assert (File("a.txt", "") in _Compose(content, "beta", "none", language)) is expected
+    assert _Compose(content, "beta", "none", "typed")[2] == File("a.txt", "demo beta none typed")
 
 
-def test_UnchosenOptionIsNotRead(content: Path) -> None:
+def test_ContentMethodsOfUnchosenOptionAreNotCalled(content: Path) -> None:
     expected = _Compose(content, "beta", "none", "none")
 
     for directory in ("scm/alpha", "forge/hosted", "language/typed"):
-        _Write(content / "options" / directory / "files" / "invalid.txt", "")
-        _Write(content / "options" / directory / "extensions" / "missing" / "invalid.txt", "[[=")
+        for method in ("GetFiles", "GetExtensions"):
+            Override(content / "options" / directory, method, "1 / 0")
 
     assert _Compose(content, "beta", "none", "none") == expected
+
+
+@pytest.mark.parametrize(
+    ("method", "expression", "expected"),
+    [
+        ("GetFiles", "1 / 0", "ZeroDivisionError: division by zero"),
+        ("GetExtensions", "None", "Input should be a valid list"),
+        # A set is rejected because its order can differ each time.
+        ("GetFiles", "{Template('a.txt', '')}", "Input should be a valid list"),
+        ("GetFiles", "[Template('a.txt', b'')]", "0.text: Input should be a valid string"),
+        ("GetFiles", "[Template('a.txt', '[[= missing =]]')]", "a.txt: 'missing' is undefined"),
+        (
+            "GetExtensions",
+            "[Template('missing/1.md', '')]",
+            "missing/1.md: Extension Point 'missing' does not exist",
+        ),
+        *(
+            (
+                "GetExtensions",
+                f"[Template('{path}', '')]",
+                f"{path}: '{path}' is not '<Extension Point>/<name>'",
+            )
+            for path in ("guide.steps", "guide.steps/")
+        ),
+        (
+            "GetFiles",
+            "context.answers.update(project_name='')",
+            "AttributeError: 'mappingproxy' object has no attribute 'update'",
+        ),
+    ],
+)
+def test_InvalidContentMethod(content: Path, method: str, expression: str, expected: str) -> None:
+    source = Override(content / "options" / "scm" / "beta", method, expression)
+
+    _CheckError(content, f"{source}: {expected}")
+
+
+def test_ContentMethodIsAPropertyThatRaises(content: Path) -> None:
+    beta = content / "options" / "scm" / "beta"
+    Append(beta, "BetaPlugin.GetFiles = property(lambda self: 1 / 0)")
+
+    _CheckError(content, f"{beta}: BetaPlugin: GetFiles: ZeroDivisionError: division by zero")
+
+
+def test_ExtensionContentIsSorted(content: Path) -> None:
+    Override(
+        content / "options" / "scm" / "beta",
+        "GetExtensions",
+        "[Template('setup.steps/2.txt', '2'), Template('setup.steps/1.txt', '1')]",
+    )
+
+    assert _Compose(content, "beta", "none", "none")[0] == File("SETUP.html", "<h1>demo</h1>\n1\n2\n")
 
 
 def test_AnswersAreEscapedOnlyInHtml(content: Path) -> None:
@@ -190,13 +245,13 @@ def test_FileThatIsNotUtf8(content: Path) -> None:
     _CheckError(content, f"{path}: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte")
 
 
-@pytest.mark.parametrize("directory", ["", ".", "..", "a/../..", "a\\b", "C:", "a.", "a "])
+@pytest.mark.parametrize("directory", ["", ".", "..", "a/../..", "a\\b", "C:", "a.", "a ", "a\0b"])
 def test_InvalidPath(content: Path, directory: str) -> None:
     path = _Write(content / "shared" / "files" / "[[= directory =]]" / "a.txt.jinja", "")
 
     _CheckError(
         content,
-        f"{path}: '{directory}/a.txt' contains '\\', ':', or a name that is empty or ends with '.' "
+        f"{path}: '{directory}/a.txt' contains '\\', ':', NUL, or a name that is empty or ends with '.' "
         "or a space",
         directory=directory,
     )
@@ -207,7 +262,7 @@ def test_NameRendersToNothing(content: Path) -> None:
 
     _CheckError(
         content,
-        f"{path}: '' contains '\\', ':', or a name that is empty or ends with '.' or a space",
+        f"{path}: '' contains '\\', ':', NUL, or a name that is empty or ends with '.' or a space",
         name="",
     )
 
@@ -236,6 +291,12 @@ def test_TwoSourcesCreateOnePath(content: Path, name: str) -> None:
         f"{path}: '{name.removesuffix('.jinja')}' is also created by "
         f"{content / 'shared' / 'files' / 'guide.md.jinja'}",
     )
+
+
+def test_OneSourceCreatesOnePathTwice(content: Path) -> None:
+    Override(content / "options" / "scm" / "beta", "GetFiles", "[Template('a.txt', '', 'source')] * 2")
+
+    _CheckError(content, "source: 'a.txt' is also created by source")
 
 
 def test_ContentForMissingExtensionPoint(content: Path) -> None:
@@ -273,12 +334,6 @@ def test_FileWithoutSuffix(content: Path) -> None:
     _CheckError(content, f"{path}: name does not end with '.jinja'")
 
 
-def test_ConditionForMissingFile(content: Path) -> None:
-    path = _AddCondition(content / "options" / "scm" / "beta", "{a.txt: {forge: [none]}}")
-
-    _CheckError(content, f"{path}: files_when.a.txt: file does not exist")
-
-
 @pytest.mark.parametrize(
     ("template", "expected"),
     [
@@ -299,13 +354,14 @@ def test_InvalidTemplate(content: Path, template: str, expected: str) -> None:
 
 
 def test_FilesIsNotADirectory(content: Path) -> None:
-    path = _Write(content / "options" / "scm" / "beta" / "files", "")
+    beta = content / "options" / "scm" / "beta"
+    path = _Write(beta / "files", "")
 
     # The text of the error depends on the operating system.
     with pytest.raises(NotADirectoryError) as exc_info:
         list(path.iterdir())
 
-    _CheckError(content, f"{path}: {exc_info.value}")
+    _CheckError(content, f"{beta}: BetaPlugin: GetFiles: {path}: {exc_info.value}")
 
 
 def test_SharedFilesIsMissing(content: Path) -> None:
@@ -320,7 +376,8 @@ def test_SharedFilesIsMissing(content: Path) -> None:
 
 
 def test_DirectoryDisappears(content: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    files = content / "options" / "scm" / "beta" / "files"
+    beta = content / "options" / "scm" / "beta"
+    files = beta / "files"
     missing = _Write(files / "a" / "b.txt.jinja", "").parent
     error = FileNotFoundError(errno.ENOENT, "missing", str(missing))
     scandir = os.scandir
@@ -333,7 +390,7 @@ def test_DirectoryDisappears(content: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(os, "scandir", ScanDir)
 
-    _CheckError(content, f"{files}: {error}")
+    _CheckError(content, f"{beta}: BetaPlugin: GetFiles: {files}: {error}")
 
 
 @pytest.mark.parametrize(
@@ -364,13 +421,82 @@ def test_InvalidSharedList(content: Path, name: str, text: str, expected: str) -
     _CheckError(content, f"{path}: {expected}")
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("text", "Input should be a valid dictionary"),
+        (
+            "a: [",
+            dedent("""\
+                while parsing a flow node
+                expected the node content, but found '<stream end>'
+                  in "<byte string>", line 1, column 5:
+                    a: [
+                        ^"""),
+        ),
+        (
+            "a.cmd: first\na.cmd: second\n",
+            dedent("""\
+                repeated key: a.cmd
+                  in "<byte string>", line 2, column 1:
+                    a.cmd: second
+                    ^"""),
+        ),
+        ("{1: first, '1': second}", "1.[key]: Input should be a valid string"),
+        (r'a: "\U00110000"', "chr() arg not in range(0x110000)"),
+        ("[" * sys.getrecursionlimit(), "values are nested too deeply"),
+        (
+            f"a:\n  {'1:' * 200}1.5",
+            dedent("""\
+                invalid value: int too large to convert to float
+                  in "<byte string>", line 2, column 3:
+                      1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1: ...\x20
+                      ^"""),
+        ),
+        *(
+            (
+                f"label: {value}",
+                dedent(f"""\
+                    invalid value: {expected}
+                      in "<byte string>", line 1, column 8:
+                        label: {value}
+                               ^"""),
+            )
+            for value, expected in (
+                ("2026-13-01", "month must be in 1..12, not 13"),
+                ("!!bool text", "'text'"),
+                ("!!timestamp text", "'NoneType' object has no attribute 'groupdict'"),
+            )
+        ),
+    ],
+    ids=[
+        "not a mapping",
+        "syntax",
+        "repeated key",
+        "keys that differ only in type are not repeated",
+        "escape is not a character",
+        "nested too deeply",
+        "number is too large",
+        "date",
+        "bool",
+        "timestamp",
+    ],
+)
+def test_InvalidYaml(content: Path, text: str, expected: str) -> None:
+    path = _Write(content / "shared" / "line-endings.yml", text)
+
+    _CheckError(content, f"{path}: {expected}")
+
+
+def test_MissingYaml(content: Path) -> None:
+    path = content / "shared" / "line-endings.yml"
+    path.unlink()
+
+    _CheckError(content, f"{path}: [Errno 2] No such file or directory: {str(path)!r}")
+
+
 def _Compose(content: Path, scm: str, forge: str, language: str, **answers: str) -> list[File]:
-    options = content / "options"
-    combination = Combination(
-        LoadOption(Kind.SCM, options / "scm" / scm),
-        LoadOption(Kind.FORGE, options / "forge" / forge),
-        LoadOption(Kind.LANGUAGE, options / "language" / language),
-    )
+    combination = GetCombination(content / "options", scm, forge, language)
 
     return Compose(content / "shared", combination, {"project_name": "demo", **answers})
 
@@ -380,12 +506,6 @@ def _CheckError(content: Path, expected: str, **answers: str) -> None:
         _Compose(content, "beta", "none", "none", **answers)
 
     assert str(exc_info.value) == expected
-
-
-def _AddCondition(option: Path, condition: str) -> Path:
-    path = option / "option.yml"
-
-    return _Write(path, f"{path.read_text(encoding='utf-8')}files_when: {condition}\n")
 
 
 def _Write(path: Path, text: str) -> Path:
