@@ -53,15 +53,16 @@ def Compose(shared: Path, combination: Combination, answers: Mapping[str, object
         MappingProxyType(answers),
         **{kind: getattr(combination, kind).description.id for kind in Kind},
     )
-    extension_content = _ExtensionContent(shared, combination, context)
     line_endings = LoadYaml(shared / "line-endings.yml", _LINE_ENDINGS_SCHEMA)
+    variables = {**answers, "crlf_patterns": list(line_endings)}
+    extension_content = _ExtensionContent(shared, combination, context, variables)
 
     files: list[File] = []
     sources: dict[PurePosixPath, str] = {}
 
     for template in _GetFiles(shared, combination, context):
         with _NameTemplateInErrors(template):
-            path = _Render(template.path, answers)
+            path = _Render(template.path, variables)
 
             if not all(_PATH_SEGMENT.fullmatch(segment) for segment in path.split("/")):
                 msg = f"'{path}' contains '\\', ':', NUL, or a name that is empty or ends with '.' or a space"
@@ -79,7 +80,7 @@ def Compose(shared: Path, combination: Combination, answers: Mapping[str, object
             content = _Render(
                 template.text,
                 {
-                    **answers,
+                    **variables,
                     "extension_point": extension_content.CreateExtensionPointFunction(is_html=is_html),
                 },
                 is_html=is_html,
@@ -142,7 +143,9 @@ class _ExtensionContent:
     """Content that the chosen Options add to files they do not own."""
 
     # ----------------------------------------------------------------------
-    def __init__(self, shared: Path, combination: Combination, context: Context) -> None:
+    def __init__(
+        self, shared: Path, combination: Combination, context: Context, variables: Mapping[str, object]
+    ) -> None:
         self._content: dict[str, list[str]] = {
             name: [] for name in LoadYaml(shared / "extension-points.yml", _EXTENSION_POINTS_SCHEMA)
         }
@@ -160,7 +163,7 @@ class _ExtensionContent:
                         raise ContentError(msg)
 
                     content = self._Get(extension_point)
-                    text = _Render(template.text, context.answers, is_html=_IsHtml(template.path))
+                    text = _Render(template.text, variables, is_html=_IsHtml(template.path))
 
                 # The file that contains the Extension Point supplies the final newline.
                 text = text.removesuffix("\n")

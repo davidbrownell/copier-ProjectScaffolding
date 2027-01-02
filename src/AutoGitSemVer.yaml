@@ -3,6 +3,7 @@
 # its descendants, and files specified in this list when calculating the semantic version for the
 # package.
 additional_dependencies:
+  - ../copier.yml
   - ../LICENSE
   - ../pyproject.toml
   - ../README.md

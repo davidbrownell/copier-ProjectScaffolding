@@ -137,4 +137,4 @@ class LanguagePlugin(Plugin):
 def GetPlugin() -> Plugin:
     """Return an instance of the Option class in this package."""
 
-    raise NotImplementedError  # pluggy uses only the signature
+    raise NotImplementedError  # pluggy uses only the signature  # pragma: no cover
