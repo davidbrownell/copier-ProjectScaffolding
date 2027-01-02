@@ -1,9 +1,7 @@
 import shutil
-import sys
 
 from dataclasses import FrozenInstanceError
 from pathlib import Path
-from textwrap import dedent
 lazy from collections.abc import Callable
 
 import pytest
@@ -11,82 +9,87 @@ import pytest
 from pydantic import ValidationError
 
 from copier_projectscaffolding.content_error import ContentError
-from copier_projectscaffolding.options import (
-    Combination,
-    FindOptions,
-    FindValidCombinations,
-    ForgeManifest,
-    Kind,
-    LanguageManifest,
-    LoadOption,
-    Option,
-    ScmManifest,
-)
+from copier_projectscaffolding.options import FindOptions, FindValidCombinations
+from copier_projectscaffolding.plugin_api import Context, Kind, Template
+from tests.option_package import Append, GetCombination, Override
+lazy from copier_projectscaffolding.options import Combination
 
 
 OPTIONS = Path(__file__).parent / "options"
 
-MANIFESTS = {
-    Kind.SCM: "format: 1\nid: test\nlabel: Test\nmarkers: [.test]\ninitialize: [test, init]\n",
-    Kind.FORGE: "format: 1\nid: test\nlabel: Test\ndevelopment_file: DEVELOPMENT.md\n",
-    Kind.LANGUAGE: "format: 1\nid: test\nlabel: Test\n",
-}
+PACKAGES = {Kind.SCM: "alpha", Kind.FORGE: "hosted", Kind.LANGUAGE: "typed"}
+
+
+@pytest.fixture
+def copy_package(tmp_path: Path) -> Callable[[Kind], Path]:
+    """Create a root that contains a copy of one Option package, which a test can change."""
+
+    def Copy(kind: Kind) -> Path:
+        return Path(shutil.copytree(OPTIONS / kind / PACKAGES[kind], tmp_path / kind / "test"))
+
+    return Copy
 
 
 def test_FindOptions() -> None:
     works_with = {Kind.SCM: ["alpha", "beta"], Kind.FORGE: ["hosted", "none"]}
 
-    assert FindOptions(OPTIONS) == [
-        Option(
-            OPTIONS / "scm" / "alpha",
-            ScmManifest(
-                format=1,
-                id="alpha",
-                label="Alpha",
-                works_with={Kind.FORGE: ["none"]},
-                markers=[".alpha"],
-                initialize=["alpha", "init"],
-            ),
+    assert [
+        (option.source, option.description.kind, option.description.model_dump())
+        for option in FindOptions(OPTIONS)
+    ] == [
+        (
+            str(OPTIONS / "scm" / "alpha"),
+            Kind.SCM,
+            {
+                "id": "alpha",
+                "label": "Alpha",
+                "works_with": {Kind.FORGE: ["none"]},
+                "markers": [".alpha"],
+                "initialize_command": ["alpha", "init"],
+            },
         ),
-        Option(
-            OPTIONS / "scm" / "beta",
-            ScmManifest(
-                format=1,
-                id="beta",
-                label="Beta",
-                works_with={Kind.FORGE: ["none"]},
-                markers=[".beta", "_beta"],
-                initialize=["beta", "init"],
-            ),
+        (
+            str(OPTIONS / "scm" / "beta"),
+            Kind.SCM,
+            {
+                "id": "beta",
+                "label": "Beta",
+                "works_with": {Kind.FORGE: ["none"]},
+                "markers": [".beta", "_beta"],
+                "initialize_command": ["beta", "init"],
+            },
         ),
-        Option(
-            OPTIONS / "forge" / "hosted",
-            ForgeManifest(
-                format=1,
-                id="hosted",
-                label="Hosted",
-                works_with={Kind.SCM: ["alpha"]},
-                development_file="DEVELOPMENT.md",
-                identity={"workflow": ".hosted/validation.yml"},
-            ),
+        (
+            str(OPTIONS / "forge" / "hosted"),
+            Kind.FORGE,
+            {
+                "id": "hosted",
+                "label": "Hosted",
+                "works_with": {Kind.SCM: ["alpha"]},
+                "development_file": "DEVELOPMENT.md",
+                "identity": {"workflow": ".hosted/validation.yml"},
+            },
         ),
-        Option(
-            OPTIONS / "forge" / "none",
-            ForgeManifest(format=1, id="none", label="None", development_file="DEVELOPMENT.md"),
+        (
+            str(OPTIONS / "forge" / "none"),
+            Kind.FORGE,
+            {
+                "id": "none",
+                "label": "None",
+                "works_with": {},
+                "development_file": "DEVELOPMENT.md",
+                "identity": {},
+            },
         ),
-        Option(
-            OPTIONS / "language" / "none",
-            LanguageManifest(format=1, id="none", label="None", works_with=works_with),
+        (
+            str(OPTIONS / "language" / "none"),
+            Kind.LANGUAGE,
+            {"id": "none", "label": "None", "works_with": works_with},
         ),
-        Option(
-            OPTIONS / "language" / "typed",
-            LanguageManifest(
-                format=1,
-                id="typed",
-                label="Typed",
-                works_with=works_with,
-                files_when={"src/version.txt.jinja": {Kind.SCM: ["alpha"]}},
-            ),
+        (
+            str(OPTIONS / "language" / "typed"),
+            Kind.LANGUAGE,
+            {"id": "typed", "label": "Typed", "works_with": works_with},
         ),
     ]
 
@@ -96,8 +99,8 @@ def test_DuplicateOption(tmp_path: Path) -> None:
     for name in ("_first", "second"):
         shutil.copytree(OPTIONS / "scm" / "alpha", tmp_path / "scm" / name)
 
-    assert _GetError(FindOptions, tmp_path) == (
-        f"{tmp_path / 'scm' / 'second' / 'option.yml'}: id: 'alpha' is already the id of the scm Option in "
+    assert _GetError(tmp_path) == (
+        f"{tmp_path / 'scm' / 'second'}: AlphaPlugin: GetId: 'alpha' is already the id of the scm Option in "
         f"{tmp_path / 'scm' / '_first'}"
     )
 
@@ -105,7 +108,7 @@ def test_DuplicateOption(tmp_path: Path) -> None:
 def test_RootIsNotADirectory(tmp_path: Path) -> None:
     root = tmp_path / "missing"
 
-    assert _GetError(FindOptions, root) == f"{root}: not a directory"
+    assert _GetError(root) == f"{root}: not a directory"
 
 
 def test_KindIsNotADirectory(tmp_path: Path) -> None:
@@ -116,7 +119,7 @@ def test_KindIsNotADirectory(tmp_path: Path) -> None:
     with pytest.raises(NotADirectoryError) as exc_info:
         list(path.iterdir())
 
-    assert _GetError(FindOptions, tmp_path) == f"{path}: {exc_info.value}"
+    assert _GetError(tmp_path) == f"{path}: {exc_info.value}"
 
 
 def test_StrayFileIsIgnored(tmp_path: Path) -> None:
@@ -127,238 +130,201 @@ def test_StrayFileIsIgnored(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "old", "new", "expected"),
+    ("kind", "method", "expression", "expected"),
     [
-        (Kind.SCM, "format: 1\n", "", "format: Field required"),
-        (Kind.SCM, "format: 1", "format: 0", "format: Input should be greater than or equal to 1"),
-        (Kind.SCM, "format: 1", "format: 2", "format: Input should be less than or equal to 1"),
-        (Kind.SCM, "format: 1", "format: true", "format: Input should be a valid integer"),
-        (Kind.SCM, "id: test\n", "", "id: Field required"),
-        (Kind.SCM, "id: test", "id: Test", "id: String should match pattern '^[a-z][a-z0-9-]*$'"),
-        (Kind.SCM, "id: test", "id: 1test", "id: String should match pattern '^[a-z][a-z0-9-]*$'"),
-        (Kind.SCM, "label: Test\n", "", "label: Field required"),
-        (Kind.SCM, "label: Test", "label: ''", "label: String should have at least 1 character"),
-        (Kind.SCM, "markers: [.test]\n", "", "markers: Field required"),
+        (Kind.SCM, "GetId", "None", ": Input should be a valid string"),
+        (Kind.SCM, "GetId", "'Test'", ": String should match pattern '^[a-z][a-z0-9-]*$'"),
+        (Kind.SCM, "GetId", "'1test'", ": String should match pattern '^[a-z][a-z0-9-]*$'"),
+        (Kind.SCM, "GetLabel", "''", ": String should have at least 1 character"),
+        (Kind.SCM, "GetMarkers", "[]", ": List should have at least 1 item after validation, not 0"),
+        (Kind.SCM, "GetMarkers", "['']", ".0: String should have at least 1 character"),
+        # A set is rejected because its order can differ each time.
+        (Kind.SCM, "GetMarkers", "{'.a', '.b'}", ": Input should be a valid list"),
+        (Kind.SCM, "GetInitializeCommand", "'test init'", ": Input should be a valid list"),
         (
             Kind.SCM,
-            "[.test]",
+            "GetInitializeCommand",
             "[]",
-            "markers: List should have at least 1 item after validation, not 0",
+            ": List should have at least 1 item after validation, not 0",
         ),
-        (Kind.SCM, "initialize: [test, init]\n", "", "initialize: Field required"),
-        (Kind.SCM, "[test, init]", "test init", "initialize: Input should be a valid list"),
+        (Kind.SCM, "GetInitializeCommand", "['test', '']", ".1: String should have at least 1 character"),
+        (Kind.FORGE, "GetDevelopmentFile", "''", ": String should have at least 1 character"),
+        (Kind.FORGE, "GetIdentity", "{'workflow': 1}", ".workflow: Input should be a valid string"),
+        (Kind.FORGE, "GetIdentity", "{1: 'value'}", ".1.[key]: Input should be a valid string"),
+        (Kind.FORGE, "GetIdentity", "{'': 'value'}", "..[key]: String should have at least 1 character"),
+        (Kind.FORGE, "GetIdentity", "{'workflow': ''}", ".workflow: String should have at least 1 character"),
         (
-            Kind.SCM,
-            "[test, init]",
-            "[]",
-            "initialize: List should have at least 1 item after validation, not 0",
-        ),
-        (Kind.SCM, "[.test]", "['']", "markers.0: String should have at least 1 character"),
-        (Kind.SCM, "[test, init]", "[test, '']", "initialize.1: String should have at least 1 character"),
-        (
-            Kind.SCM,
-            "label: Test",
-            "label: Test\ndevelopment_file: DEVELOPMENT.md",
-            "development_file: Extra inputs are not permitted",
-        ),
-        (Kind.FORGE, "development_file: DEVELOPMENT.md\n", "", "development_file: Field required"),
-        (
-            Kind.FORGE,
-            "label: Test",
-            "label: Test\nidentity: {workflow: 1}",
-            "identity.workflow: Input should be a valid string",
-        ),
-        (
-            # The keys differ in type, so they are not repeated.
-            Kind.FORGE,
-            "label: Test",
-            "label: Test\nidentity: {1: first, '1': second}",
-            "identity.1.[key]: Input should be a valid string",
-        ),
-        (
-            Kind.FORGE,
-            "DEVELOPMENT.md",
-            "''",
-            "development_file: String should have at least 1 character",
-        ),
-        (
-            Kind.FORGE,
-            "label: Test",
-            "label: Test\nidentity: {'': value}",
-            "identity..[key]: String should have at least 1 character",
-        ),
-        (
-            Kind.FORGE,
-            "label: Test",
-            "label: Test\nidentity: {workflow: ''}",
-            "identity.workflow: String should have at least 1 character",
+            Kind.LANGUAGE,
+            "GetWorksWith",
+            "{Kind.SCM: ['Alpha']}",
+            ".scm.0: String should match pattern '^[a-z][a-z0-9-]*$'",
         ),
         (
             Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nworks_with: {scm: [Alpha]}",
-            "works_with.scm.0: String should match pattern '^[a-z][a-z0-9-]*$'",
+            "GetWorksWith",
+            "{Kind.SCM: []}",
+            ".scm: List should have at least 1 item after validation, not 0",
         ),
         (
             Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nworks_with: {scm: []}",
-            "works_with.scm: List should have at least 1 item after validation, not 0",
+            "GetWorksWith",
+            "{'other': ['alpha']}",
+            ".other.[key]: Input should be an instance of Kind",
         ),
         (
             Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nfiles_when: {'': {scm: [alpha]}}",
-            "files_when..[key]: String should have at least 1 character",
+            "GetWorksWith",
+            "{Kind.LANGUAGE: ['alpha']}",
+            ": Value error, 'language' is the kind of this Option; name only Options of the other kinds",
         ),
-        (
-            Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nworks_with: {other: [alpha]}",
-            "works_with.other.[key]: Input should be 'scm', 'forge' or 'language'",
-        ),
-        (
-            Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nworks_with: {language: [alpha]}",
-            (
-                "works_with: Value error, 'language' is the kind of this Option; "
-                "name only Options of the other kinds"
-            ),
-        ),
-        (
-            Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nfiles_when: {file.jinja: {scm: []}}",
-            "files_when.file.jinja.scm: List should have at least 1 item after validation, not 0",
-        ),
-        (
-            Kind.LANGUAGE,
-            "label: Test",
-            "label: Test\nfiles_when: {file.jinja: {}}",
-            "files_when.file.jinja: Dictionary should have at least 1 item after validation, not 0",
-        ),
+        (Kind.LANGUAGE, "GetLabel", "{}['key']", ": KeyError: 'key'"),
     ],
 )
-def test_InvalidKey(tmp_path: Path, kind: Kind, old: str, new: str, expected: str) -> None:
-    _CheckLoadErrors(kind, tmp_path, MANIFESTS[kind].replace(old, new, 1), expected)
+def test_InvalidResult(
+    copy_package: Callable[[Kind], Path], kind: Kind, method: str, expression: str, expected: str
+) -> None:
+    package = copy_package(kind)
+    source = Override(package, method, expression)
+
+    assert _GetError(package.parents[1]) == f"{source}{expected}"
 
 
-def test_IdWithDigitAndHyphen(tmp_path: Path) -> None:
-    _WriteManifest(tmp_path, "format: 1\nid: test-1\nlabel: Test\n")
+def test_EveryInvalidResultIsReported(copy_package: Callable[[Kind], Path]) -> None:
+    package = copy_package(Kind.LANGUAGE)
+    sources = [Override(package, method, "''") for method in ("GetId", "GetLabel")]
 
-    assert LoadOption(Kind.LANGUAGE, tmp_path).manifest.id == "test-1"
+    assert _GetError(package.parents[1]) == (
+        f"{sources[0]}: String should match pattern '^[a-z][a-z0-9-]*$'\n"
+        f"{sources[1]}: String should have at least 1 character"
+    )
 
 
-@pytest.mark.parametrize("name", ["manifest", "option", "combination"])
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("import missing_module", "ModuleNotFoundError: No module named 'missing_module'"),
+        ("del GetPlugin", "must implement the hook 'GetPlugin' once, not 0 times"),
+        ("GetPlugin = lambda: None", "must implement the hook 'GetPlugin' once, not 0 times"),
+        (
+            "@hookimpl\ndef GetPlugin():\n    return None",
+            "GetPlugin: result is not an instance of ScmPlugin",
+        ),
+        (
+            "@hookimpl(specname='GetPlugin')\ndef GetOther():\n    return AlphaPlugin()",
+            "must implement the hook 'GetPlugin' once, not 2 times",
+        ),
+        (
+            "AlphaPlugin.GetId = property(lambda self: 1 / 0)",
+            "AlphaPlugin: GetId: ZeroDivisionError: division by zero",
+        ),
+    ],
+    ids=["import", "no hook", "hook is not marked", "no instance", "two hooks", "property raises"],
+)
+def test_PackageCannotBeLoaded(copy_package: Callable[[Kind], Path], code: str, expected: str) -> None:
+    package = copy_package(Kind.SCM)
+    Append(package, code)
+
+    assert _GetError(package.parents[1]) == f"{package}: {expected}"
+
+
+@pytest.mark.parametrize(
+    ("kind", "method"),
+    [
+        (Kind.SCM, "GetId"),
+        (Kind.SCM, "GetLabel"),
+        (Kind.SCM, "GetMarkers"),
+        (Kind.SCM, "GetInitializeCommand"),
+        (Kind.FORGE, "GetDevelopmentFile"),
+    ],
+)
+def test_RequiredMethodIsMissing(copy_package: Callable[[Kind], Path], kind: Kind, method: str) -> None:
+    package = copy_package(kind)
+    Append(
+        package,
+        "class Incomplete(type(GetPlugin())):\n"
+        f"    {method} = {kind.title()}Plugin.{method}\n\n"
+        "@hookimpl\ndef GetPlugin():\n    return Incomplete()",
+    )
+
+    assert _GetError(package.parents[1]) == (
+        f"{package}: GetPlugin: TypeError: Can't instantiate abstract class Incomplete without an "
+        f"implementation for abstract method '{method}'"
+    )
+
+
+def test_HookHasUnknownParameter(copy_package: Callable[[Kind], Path]) -> None:
+    package = copy_package(Kind.SCM)
+    Append(package, "@hookimpl\ndef GetPlugin(other):\n    return AlphaPlugin()")
+
+    # pluggy's message contains the address of the function.
+    assert _GetError(package.parents[1]).startswith(f"{package}: PluginValidationError: ")
+
+
+def test_DirectoryIsNotAPackage(tmp_path: Path) -> None:
+    package = tmp_path / "scm" / "test"
+    package.mkdir(parents=True)
+    path = str(package / "__init__.py")
+
+    assert _GetError(tmp_path) == (
+        f"{package}: FileNotFoundError: [Errno 2] No such file or directory: {path!r}"
+    )
+
+
+def test_KindDiffersFromDirectory(tmp_path: Path) -> None:
+    package = shutil.copytree(OPTIONS / "scm" / "alpha", tmp_path / "forge" / "alpha")
+
+    assert _GetError(tmp_path) == f"{package}: GetPlugin: result is not an instance of ForgePlugin"
+
+
+def test_TwoVersionsAreLoadedTogether(tmp_path: Path) -> None:
+    options = []
+
+    for version in ("1", "2"):
+        package = tmp_path / version / "scm" / "alpha"
+        shutil.copytree(OPTIONS / "scm" / "alpha", package)
+        (package / "version.py").write_text(f"VERSION = '{version}'\n", encoding="utf-8")
+        (package / "files" / ".alphaignore.jinja").write_text(version, encoding="utf-8")
+
+        # The import runs when the method is called, which is after both versions are loaded.
+        Append(
+            package,
+            "def GetExtensions(self, context):\n"
+            "    from .version import VERSION\n"
+            "    return [Template('guide.steps/1.md', VERSION)]\n\n"
+            "from copier_projectscaffolding.plugin_api import Template\n"
+            "AlphaPlugin.GetExtensions = GetExtensions\n",
+        )
+        options += FindOptions(tmp_path / version)
+
+    context = Context({}, "alpha", "none", "none")
+
+    assert [
+        [template.text for template in option.GetTemplates(method, context)]
+        for option in options
+        for method in ("GetFiles", "GetExtensions")
+    ] == [["1"], ["1"], ["2"], ["2"]]
+
+
+def test_IdWithDigitAndHyphen(copy_package: Callable[[Kind], Path]) -> None:
+    package = copy_package(Kind.LANGUAGE)
+    Override(package, "GetId", "'test-1'")
+
+    assert [option.description.id for option in FindOptions(package.parents[1])] == ["test-1"]
+
+
+@pytest.mark.parametrize("name", ["description", "option", "combination", "context", "template"])
 def test_Immutable(name: str) -> None:
     combination = FindValidCombinations(FindOptions(OPTIONS))[0]
     value, attribute = {
-        "manifest": (combination.scm.manifest, "label"),
-        "option": (combination.scm, "directory"),
+        "description": (combination.scm.description, "label"),
+        "option": (combination.scm, "source"),
         "combination": (combination, "scm"),
+        "context": (Context({}, "alpha", "none", "none"), "scm"),
+        "template": (Template("a.txt", ""), "text"),
     }[name]
 
     with pytest.raises((FrozenInstanceError, ValidationError)):
         setattr(value, attribute, getattr(value, attribute))
-
-
-def test_EveryErrorIsReported(tmp_path: Path) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        "format: 1\nextra: 1\n",
-        "id: Field required",
-        "label: Field required",
-        "extra: Extra inputs are not permitted",
-    )
-
-
-def test_ManifestIsNotAMapping(tmp_path: Path) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        "text",
-        "Input should be a valid dictionary or instance of LanguageManifest",
-    )
-
-
-def test_InvalidYaml(tmp_path: Path) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        "id: [",
-        dedent("""\
-            while parsing a flow node
-            expected the node content, but found '<stream end>'
-              in "<byte string>", line 1, column 6:
-                id: [
-                     ^"""),
-    )
-
-
-def test_RepeatedKey(tmp_path: Path) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        "works_with: {scm: [alpha]}\nworks_with: {forge: [none]}\n",
-        dedent("""\
-            repeated key: works_with
-              in "<byte string>", line 2, column 1:
-                works_with: {forge: [none]}
-                ^"""),
-    )
-
-
-def test_EscapeIsNotACharacter(tmp_path: Path) -> None:
-    _CheckLoadErrors(Kind.LANGUAGE, tmp_path, r'label: "\U00110000"', "chr() arg not in range(0x110000)")
-
-
-def test_NestedTooDeeply(tmp_path: Path) -> None:
-    _CheckLoadErrors(Kind.LANGUAGE, tmp_path, "[" * sys.getrecursionlimit(), "values are nested too deeply")
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        ("2026-13-01", "month must be in 1..12, not 13"),
-        ("!!bool text", "'text'"),
-        ("!!timestamp text", "'NoneType' object has no attribute 'groupdict'"),
-    ],
-)
-def test_InvalidValue(tmp_path: Path, value: str, expected: str) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        f"label: {value}",
-        dedent(f"""\
-            invalid value: {expected}
-              in "<byte string>", line 1, column 8:
-                label: {value}
-                       ^"""),
-    )
-
-
-def test_NumberIsTooLarge(tmp_path: Path) -> None:
-    _CheckLoadErrors(
-        Kind.LANGUAGE,
-        tmp_path,
-        f"label:\n  {'1:' * 200}1.5",
-        dedent("""\
-            invalid value: int too large to convert to float
-              in "<byte string>", line 2, column 3:
-                  1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1: ...\x20
-                  ^"""),
-    )
-
-
-def test_MissingManifest(tmp_path: Path) -> None:
-    path = tmp_path / "option.yml"
-
-    assert (
-        _GetError(LoadOption, Kind.SCM, tmp_path)
-        == f"{path}: [Errno 2] No such file or directory: {str(path)!r}"
-    )
 
 
 def test_FindValidCombinations() -> None:
@@ -373,48 +339,35 @@ def test_FindValidCombinations() -> None:
 
 
 def test_NoValidCombinationsWhenKindIsMissing() -> None:
-    options = [option for option in FindOptions(OPTIONS) if option.manifest.kind != Kind.LANGUAGE]
+    options = [option for option in FindOptions(OPTIONS) if option.description.kind != Kind.LANGUAGE]
 
     assert FindValidCombinations(options) == []
 
 
 def test_FindConflictsNamesUndeclaredPair() -> None:
-    scm = LoadOption(Kind.SCM, OPTIONS / "scm" / "beta")
-    forge = LoadOption(Kind.FORGE, OPTIONS / "forge" / "hosted")
-    language = LoadOption(Kind.LANGUAGE, OPTIONS / "language" / "typed")
+    combination = GetCombination(OPTIONS, "beta", "hosted", "typed")
 
-    assert Combination(scm, forge, language).FindConflicts() == [(scm, forge)]
+    assert combination.FindConflicts() == [(combination.scm, combination.forge)]
 
 
 def test_DeclarationAppliesOnlyToItsKind(tmp_path: Path) -> None:
-    _WriteManifest(tmp_path, "format: 1\nid: none\nlabel: None\n")
+    root = Path(shutil.copytree(OPTIONS, tmp_path / "options"))
+    Override(root / "language" / "none", "GetWorksWith", "{}")
 
-    scm = LoadOption(Kind.SCM, OPTIONS / "scm" / "alpha")
-    forge = LoadOption(Kind.FORGE, OPTIONS / "forge" / "none")
-    language = LoadOption(Kind.LANGUAGE, tmp_path)
+    combination = GetCombination(root, "alpha", "none", "none")
 
-    assert Combination(scm, forge, language).FindConflicts() == [(scm, language), (forge, language)]
+    assert combination.FindConflicts() == [
+        (combination.scm, combination.language),
+        (combination.forge, combination.language),
+    ]
 
 
 def _GetIds(combination: Combination) -> tuple[str, ...]:
-    return tuple(option.manifest.id for option in combination.options)
+    return tuple(option.description.id for option in combination.options)
 
 
-def _GetError(function: Callable[..., object], *args: object) -> str:
+def _GetError(root: Path) -> str:
     with pytest.raises(ContentError) as exc_info:
-        function(*args)
+        FindOptions(root)
 
     return str(exc_info.value)
-
-
-def _WriteManifest(directory: Path, content: str) -> Path:
-    path = directory / "option.yml"
-    path.write_text(content, encoding="utf-8")
-
-    return path
-
-
-def _CheckLoadErrors(kind: Kind, directory: Path, content: str, *expected: str) -> None:
-    path = _WriteManifest(directory, content)
-
-    assert _GetError(LoadOption, kind, directory) == "\n".join(f"{path}: {error}" for error in expected)

@@ -10,6 +10,7 @@ requires-python = ">=3.15"
 dependencies = [
     "jinja2>=3.1.6",
     "markupsafe>=3.0.4",
+    "pluggy>=1.7.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "typer>=0.35.0",
@@ -36,7 +37,7 @@ show_missing = true
 [tool.coverage.run]
 branch = true
 patch = ["subprocess"]
-source_pkgs = ["copier_projectscaffolding"]
+source = ["src"] # Option packages are not imported under `copier_projectscaffolding`
 
 [tool.pytest.ini_options]
 addopts = "-vvv --cov --cov-report html --cov-report term --cov-report xml:coverage.xml"

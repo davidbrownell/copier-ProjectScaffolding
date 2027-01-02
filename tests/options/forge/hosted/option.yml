@@ -1,8 +1,0 @@
-format: 1
-id: hosted
-label: Hosted
-works_with:
-  scm: [alpha]
-development_file: DEVELOPMENT.md
-identity:
-  workflow: .hosted/validation.yml

@@ -1,7 +1,0 @@
-format: 1
-id: beta
-label: Beta
-works_with:
-  forge: [none]
-markers: [.beta, _beta]
-initialize: [beta, init]
